@@ -14,11 +14,14 @@ void OctoPrint::onStatus(const OctoStatus &s, uint32_t now, const WallClock &clo
     if (pendingAct == Reprint || pendingAct >= Row0) showIdle = files = false;
     pending = 0;
   }
+  if (!seen || s.heard != st.heard) {  // a failed command alone is no sign of life
+    lost = false;
+    lastSeen = now;
+    lastSeenMin = clock.minutes;
+  }
   st = s;
   seen = true;
-  lost = false;
-  lastSeen = nowMs = now;
-  lastSeenMin = clock.minutes;
+  nowMs = now;
 }
 
 void OctoPrint::tick(uint32_t now) {
@@ -39,6 +42,7 @@ OctoScreen OctoPrint::screen() const {
     case OctoState::Paused: return OctoScreen::Pause;
     case OctoState::Done: return OctoScreen::Done;
     case OctoState::Cancelled: return OctoScreen::Cancel;
+    case OctoState::Offline: return OctoScreen::NoHost;
     default: return OctoScreen::Idle;
   }
 }
@@ -56,7 +60,7 @@ void OctoPrint::command(Act a, OctoCmd c, int arg) {
 void OctoPrint::run(Act a) {
   if (pending) return;  // one tap = one command
   switch (a) {
-    case OpenFiles: files = true; break;
+    case OpenFiles: files = true; link.send(0, OctoCmd::List, 0); break;
     case ToIdle: files = false; showIdle = true; break;  // Back and Dismiss
     case AskCancel: confirm = true; break;
     case GoBack: confirm = false; break;
@@ -109,7 +113,7 @@ OctoPrint::View OctoPrint::view() const {
     case OctoScreen::Idle: v.title = "READY"; v.accent = col::white; break;
     case OctoScreen::Files: v.title = "FILES"; v.accent = col::white; break;
     case OctoScreen::Confirm: v.title = "CANCEL PRINT"; v.accent = col::red; break;
-    case OctoScreen::NoHost: v.title = "NO HOST"; v.accent = col::red; break;
+    case OctoScreen::NoHost: v.title = lost ? "NO HOST" : "NO PRINTER"; v.accent = col::red; break;
     case OctoScreen::Loaded:
       v.title = "LOADED"; v.accent = col::cyan; v.bar = 0;
       v.la = "EST TIME"; v.a = fmtTime(st.job.estSec);
@@ -180,11 +184,16 @@ static void bar(Canvas &c, int x, int y, int w, int h, int pad, int pct, uint16_
   c.fill(x + pad, y + pad, (in * pct + 50) / 100, h - 2 * pad, color);
 }
 
-static void thumb(Canvas &c, int x, int y, int n, const uint16_t *px, const Icon &none, int alpha = 255) {
+static void thumb(Canvas &c, int x, int y, int n, const uint16_t *px, const Icon &none, bool wait, int alpha = 255) {
   if (px) c.image(x, y, n, px, alpha, col::tile);
   else {
     c.fill(x, y, n, n, col::tile);
-    c.icon(x + (n - none.w) / 2, y + (n - none.h) / 2, none, col::line);
+    if (wait) {
+      const char *t = n < 60 ? "..." : "Loading";
+      c.text(x + (n - textWidth(med13, t)) / 2, y + n / 2 - 9, t, med13, col::label);
+    } else {
+      c.icon(x + (n - none.w) / 2, y + (n - none.h) / 2, none, col::line);
+    }
   }
 }
 
@@ -205,7 +214,7 @@ void OctoPrint::draw(Canvas &c, const WallClock &clock) const {
   if (v.la[0]) {  // loaded, print, pause, done, cancel
     bool dim = s == OctoScreen::Pause || s == OctoScreen::Cancel;
     c.box(8, 40, 116, 116, 0, col::divider, col::tile);
-    thumb(c, 9, 41, 114, st.job.thumb114, ic_cube48, dim ? 115 : 255);
+    thumb(c, 9, 41, 114, st.job.thumb114, ic_cube48, st.job.thumbWait, dim ? 115 : 255);
     if (s == OctoScreen::Pause) {
       c.fill(52, 79, 10, 38, col::orange);
       c.fill(70, 79, 10, 38, col::orange);
@@ -233,20 +242,22 @@ void OctoPrint::draw(Canvas &c, const WallClock &clock) const {
     c.text(8, 29.5f, fmtClock(clock.minutes), mono74, col::white, -3);
     c.text(8, 123, clock.date, bold18, col::file);
     c.fill(8, 174, 224, 1, col::divider);
-    thumb(c, 8, 184, 72, st.last.thumb72, ic_cube32);
+    thumb(c, 8, 184, 72, st.last.thumb72, ic_cube32, st.last.thumbWait);
     c.text(89, 194.5f, "LAST JOB", bold10, col::label);
     c.textCut(89, 208.5f, 143, st.last.file[0] ? st.last.file : "--", med14, col::white);
     if (st.last.file[0]) {
-      snprintf(t, sizeof t, "%s %s", st.lastOk ? "Done in" : "Stopped at", fmtTime(st.lastSec).s);
+      if (st.lastSec < 0) snprintf(t, sizeof t, "%s", st.lastOk ? "Done" : "Stopped");
+      else snprintf(t, sizeof t, "%s %s", st.lastOk ? "Done in" : "Stopped at", fmtTime(st.lastSec).s);
       c.text(89, 227.5f, t, bold13, st.lastOk ? col::green : col::red);
     }
   } else if (s == OctoScreen::Files) {
+    if (!st.rows) c.text(16, 51.5f, "Loading files..", med14, col::file);
     for (int i = 0; i < st.rows; i++) {
       const OctoJob &f = st.files[i];
       int y = 32 + i * 58;
       if (pending && pendingAct == Row0 + i) c.fill(0, y, 240, 57, col::divider);
       c.fill(0, y + 57, 240, 1, col::divider);
-      thumb(c, 8, y + 8, 40, f.thumb40, ic_cube20);
+      thumb(c, 8, y + 8, 40, f.thumb40, ic_cube20, f.thumbWait);
       Str time = fmtTime(f.estSec);
       float tw = textWidth(mono16, time);
       strncpy(t, f.file, sizeof t - 1);
@@ -263,6 +274,12 @@ void OctoPrint::draw(Canvas &c, const WallClock &clock) const {
     snprintf(t, sizeof t, "%d%% done.", v.bar);
     c.text(16, 157, t, med14, col::file);
     c.text(16, 176, "You can't resume after this.", med14, col::file);
+  } else if (!lost) {  // OctoPrint answers, but the printer is off
+    c.icon(16, 68, ic_warn, col::red);
+    c.text(16, 144.5f, "Printer offline", bold20, col::white);
+    c.text(16, 171.5f, "OctoPrint is running", med13, col::file);
+    c.text(16, 190.5f, "Turn the printer on", med13, col::file);
+    c.text(16, 209.5f, "Then tap Retry", med13, col::file);
   } else {  // NoHost
     c.icon(16, 68, ic_warn, col::red);
     c.text(16, 144.5f, "OctoPrint lost", bold20, col::white);
@@ -305,7 +322,7 @@ void OctoPrint::drawTile(Canvas &c) const {
     c.textRight(223, 167.25f, t, mono16, v.accent);
     bar(c, 17, 202, 206, 12, 3, v.bar, v.accent);
   } else {
-    c.text(17, 175.5f, lost ? "No data. Tap to check." : "Idle. Tap to pick a file.", med14, col::file);
+    c.text(17, 175.5f, lost ? "No data. Tap to check." : st.state == OctoState::Offline ? "Printer is off." : "Idle. Tap to pick a file.", med14, col::file);
   }
 }
 

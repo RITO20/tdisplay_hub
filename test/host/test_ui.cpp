@@ -82,7 +82,7 @@ int main(int argc, char **argv) {
     r.tap(L, B); r.tap(120, 60); CHECK(r.at() == OctoScreen::Loaded);  // picking the loaded file again works
   }
   {
-    Rig r; r.tap(120, 170); r.fake.st.elapsedSec = 10080; r.fake.st.leftSec = 5040; r.fake.st.pct = 67;
+    Rig r; r.tap(120, 170); r.fake.st.elapsedSec = 10080; r.fake.st.leftSec = 5040; r.fake.st.pct = 67; r.fake.st.heard++;
     r.octo.onStatus(r.fake.st, r.t, r.hub.clock); shot(r, "print");
     r.tap(R, B); r.run(90000); CHECK(r.at() == OctoScreen::Done); shot(r, "done");  // finished while asking
     save("glance_done", 135, 240, [&](Canvas &c) { r.hub.drawGlance(c); });

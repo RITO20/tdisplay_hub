@@ -1,7 +1,7 @@
 # tdisplay_hub
 
 LilyGO T-Display V1.1 + 2.8" ILI9341 / XPT2046 touch module.
-Stage 2: hub UI with fake data.
+Shows and controls OctoPrint over Wi-Fi.
 
 ## Wiring (J1 open)
 
@@ -22,14 +22,28 @@ Stage 2: hub UI with fake data.
 
 J1 soldered closed: VCC goes to 3V, never 5V.
 
+## Config
+
+    cp config.example.ini config.ini
+
+Fill in Wi-Fi name and password, the Pi's local IP and the OctoPrint application key. Then test it from the PC:
+
+    python3 tools/check_octoprint.py
+
+`config.ini` is ignored by git. Its values are built into the firmware, so build again after a change.
+
 ## Run
 
-Hub UI (fake data):
+Hub:
 
     pio run -t upload
     pio device monitor
 
-Button 0 turns the picture 180 degrees. Button 35 fakes "host lost".
+Button 0 turns the picture 180 degrees.
+
+Demo with fake data, no Wi-Fi (button 35 fakes "host lost"):
+
+    pio run -e demo -t upload
 
 Touch calibration, needed once per board:
 
@@ -39,9 +53,16 @@ Old wiring test:
 
     pio run -e wiring_test -t upload
 
-UI test on a PC, with pictures of every screen:
+Tests on a PC (after one `pio run`), with pictures of every screen:
 
     test/host/run.sh shots
+
+## Open issues
+
+- The display still loses the connection at random. Cause not known yet. The serial monitor prints a `[net]` line on every failure.
+- The file list takes about 20 s after each start.
+- Pause, Resume, Cancel and Start are not tested on a real print yet.
+- New files show `--` for time and filament until OctoPrint has analyzed them.
 
 ## If wrong
 

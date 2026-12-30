@@ -1,10 +1,15 @@
-// tdisplay_hub firmware. Runs on fake data for now (fake_octo).
-// Button 0: turn picture 180 degrees. Button 35: fake "host lost" on / off.
+// tdisplay_hub firmware. Real OctoPrint over Wi-Fi, settings from config.ini.
+// Env "demo" (HUB_DEMO) runs on fake data: button 35 fakes "host lost".
+// Button 0: turn picture 180 degrees.
 #include <Arduino.h>
 #include <Preferences.h>
 #include "displays.h"
-#include "fake_octo.h"
 #include "hub.h"
+#ifdef HUB_DEMO
+#include "fake_octo.h"
+#else
+#include "esp_env.h"
+#endif
 
 static const int STRIP = 40;
 static uint16_t strip[240 * STRIP];
@@ -13,7 +18,12 @@ static ExtDisplay ext;
 static IntDisplay mini;
 static Preferences prefs;
 static uint8_t rot = 2;
+#ifdef HUB_DEMO
 static FakeOcto printer;
+#else
+static EspEnv espEnv;
+static OctoClient printer(espEnv);
+#endif
 static OctoPrint octo(printer);
 static Hub hub(octo);
 
@@ -71,16 +81,28 @@ void setup() {
   ext.setRotation(rot);
   ext.fillScreen(TFT_BLACK);
   loadCalibration();
+#ifndef HUB_DEMO
+  printer.begin();  // big memory blocks first, then Wi-Fi
+  espEnv.begin();
+  xTaskCreatePinnedToCore([](void *) { for (;;) printer.control(); }, "control", 8192, nullptr, 2, nullptr, 0);
+  xTaskCreatePinnedToCore([](void *) { for (;;) printer.media(); }, "media", 10240, nullptr, 1, nullptr, 0);
+#endif
   Serial.printf("hub ready, free heap %u\n", (unsigned)ESP.getFreeHeap());
 }
 
 void loop() {
   static uint32_t lastDraw = 0;
-  static bool was0 = false, was35 = false;
+  static bool was0 = false;
   uint32_t now = millis();
 
+#ifdef HUB_DEMO
   hub.clock = FakeOcto::clockAt(now);
   if (printer.poll(now, hub.clock)) octo.onStatus(printer.st, now, hub.clock);
+#else
+  static OctoStatus status;
+  hub.clock = espEnv.clock();
+  if (printer.poll(status)) octo.onStatus(status, now, hub.clock);
+#endif
   hub.tick(now);
 
   int32_t x = 0, y = 0;
@@ -93,7 +115,10 @@ void loop() {
     ext.setRotation(rot);
     memset(extSums, 0, sizeof extSums);
   }
+#ifdef HUB_DEMO
+  static bool was35 = false;
   if (pressed(BTN_CAL, was35)) printer.online = !printer.online;
+#endif
 
   if (now - lastDraw >= 50) {
     lastDraw = now;

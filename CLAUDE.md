@@ -35,15 +35,38 @@ Done:
 Not confirmed on hardware yet:
 - Built-in screen output. Not mentioned by the user yet, ask.
 
-Not started:
-- Link to the Pi, real data, touch commands back to OctoPrint.
+OctoPrint checked from the PC (31 Dec 2026, `tools/check_octoprint.py`):
+- OctoPrint 2.0.3. IP and key work for reading. Print commands with this key not tested.
+- 288 print files, 218 with a thumbnail from `prusaslicerthumbnails`. First one checked: PNG 230x110, 5 KB, not square.
+
+- API key belongs to an admin user. Should be replaced by a key of a limited user, because it is stored on the display.
+
+Real Wi-Fi link: runs on the real board, the user saw the file list. Thumbnails were missing there. Fixed and flashed: the board log says every picture is `ok`. User confirmed: thumbnails and lazy loading work.
+- Cause 1: the PNG decoder needs 44 KB in one piece, not available after the file list was loaded. Cause 2: the thumbnail plugin has no pictures for the newest 49 files (after 15 Nov 2026), why is not known. OrcaSlicer still puts them in the G-code.
+- PC tests against a pretend OctoPrint pass. Read-only run against the real OctoPrint during a print worked: state, %, left, ETA.
+- Not tested against the real OctoPrint: commands. File list, paging and pictures work in a read-only PC run.
+- Memory on the board: 107 KB free at start, lowest 55 KB after list and pictures. Loading the file list takes 23 s.
+
+Connection drops, two causes fixed 31 Dec 2026 (measured on the board). Drops still happen, see Open issues:
+- Two access points share the Wi-Fi name: channel 11 at -40 dBm, channel 10 at -75 dBm. The ESP32 joined the first one found. Now it scans all and takes the strongest.
+- On the weak one the Pi never answered the ARP broadcast (`pi mac none`), while the router was reachable. Now the Pi's hardware address is saved (NVS namespace `net`) and asked directly.
+- After the fix: 4 of 4 restarts connected in 7 s, then 6.5 minutes without one failure. Longer runs not tested.
+- On every failure the serial log has a `[net]` line: signal, channel, router and Pi reachable, Pi address. Wi-Fi drops show their reason.
+
+## Open issues
+
+1. **Display still disconnects at random.** User still sees it after the fixes above. Cause not known. Next: leave `pio device monitor` running until it happens, read the `[net]` lines. Ideas, not proven: display ends up on the weak access point after a drop (it only picks at connect time), Pi Wi-Fi power saving.
+2. File list takes about 20 s after each start. Idea: save it on the display.
+3. Pause, Resume, Cancel, Start not tested on the real printer.
+4. API key belongs to an admin user, swap it for a limited one (needs file download too).
+5. Many new files show `--` for time and filament, OctoPrint has not analyzed them.
+6. The thumbnail plugin stopped extracting pictures after 15 Nov 2026. Display works around it.
 
 ## Next steps
 
-1. Decide the link to the Pi: Wi-Fi or USB serial (open, see below).
-2. Write the real link: a class like `FakeOcto` that implements `OctoLink` and fills `OctoStatus`.
-3. Extend the Pi bridge: ack for commands, file pages, thumbnails 114, 72 and 40.
-4. Real clock from the Pi.
+1. Fix the disconnects (issue 1).
+2. Test the print commands on a print that does not matter.
+3. AdGuard and OpenWrt: design first.
 
 ## Code
 
@@ -52,12 +75,30 @@ Not started:
 | `src/main.cpp` | Hub firmware: setup, touch, buttons, sends changed strips to both screens |
 | `src/hub.*` | Home screen, navigation, tap handling |
 | `src/octoprint.*` | OctoPrint: data (`OctoStatus`), tile, screens, buttons. Does not know the link |
-| `src/fake_octo.*` | Fake printer and clock. Print time runs 60x |
+| `src/octo_client.*` | Real OctoPrint link: commands, polling, file list, thumbnails. Plain C++ |
+| `src/octo_tracker.*` | OctoPrint state text -> UI state. Notices complete and cancelled |
+| `src/json_scan.*` | Reads JSON as a stream, for the 4 MB file list |
+| `src/thumb.*` | PNG -> RGB565 square, cuts empty edges. Finds the PNG inside G-code |
+| `src/esp_env.*` | Wi-Fi, HTTP, NTP clock of the ESP32 |
+| `tools/config_build.py` | Puts `config.ini` into a header in `.pio` at build time |
+| `src/fake_octo.*` | Fake printer and clock, env `demo` only. Print time runs 60x |
 | `src/canvas.*`, `src/ui.h` | Drawing into a 240x40 strip, colors, time format. Plain C++, no Arduino |
 | `src/assets.*` | Fonts, icons, demo thumbnails. Made by `tools/gen_assets.py`, never edit by hand |
 | `test/host/` | PC test. `test/host/run.sh <folder>` also writes a picture of every screen |
 
-Demo: button 35 = host lost on / off, button 0 = turn picture 180.
+Button 0 = turn picture 180. Env `demo` only: button 35 = host lost on / off.
+
+OctoPrint link, decisions:
+- Two tasks on core 0: `control` (commands, `/api/job` every 2 s) and `media` (list, pictures). A tap never waits for a download.
+- `/api/files` is 4.2 MB and costs the Pi about 5 s, so it is never loaded while printing. Loaded once after that, again when Files is opened and it is over 60 s old. Newest 300 files, SD card left out.
+- Start checks first that OctoPrint still has the file shown on the display. Commands older than 2.5 s are dropped.
+- Pause and resume use explicit actions, never toggle.
+- OctoPrint has no material: it is read from the file name (PLA, PETG, TPU, ABS, ASA, PC, PA), else `--`.
+- Pictures: from the thumbnail plugin, else straight from the top of the G-code (`/downloads/files/local/`, stops reading once found, 64 KB at most). The key's user needs the file download permission.
+- Big memory blocks (decoder, pictures) are taken once in `OctoClient::begin()`, called from `setup()` before Wi-Fi. Never in a constructor of a global object: too little memory there, the board restarts in a loop.
+- Pictures load only for the screen or page shown. Until then the box says `Loading` (or `...` in the file rows). Cube icon = there is no picture.
+- Files OctoPrint has not analyzed show `--` for time and filament. Many new files have that.
+- Printer off but OctoPrint up: `NO PRINTER`. Retry then connects the printer. Never by itself.
 
 Decisions:
 - After a tap the button looks pressed until the printer answers with the command id (`ack`), or 5 s pass. Home always works.
@@ -111,13 +152,13 @@ NVS namespace `touch`: `rot` (rotation), `cal` (8 x uint16 touch calibration).
 
 ## Repo
 
-https://github.com/RITO20/tdisplay_hub (private), branch `main`. Never commit Wi-Fi passwords or API keys.
+https://github.com/RITO20/tdisplay_hub (public), branch `main`. Never commit Wi-Fi passwords or API keys. They live only in `config.ini` (git ignores it). `config.example.ini` is the empty copy.
 
 ## Build
 
 - PlatformIO: `espressif32@6.9.0`, board `lilygo-t-display`, Arduino core 2.0.17.
 - LovyanGFX 1.2.0 from the GitHub tag zip. `lovyan03/LovyanGFX@1.2.0` is not found in the PlatformIO registry.
-- Envs: `tdisplay` (hub, default), `touch_test`, `wiring_test` (old `main.cpp`, has its own copy of the display setup).
+- Envs: `tdisplay` (hub, default, needs `config.ini`, partition table `min_spiffs.csv`), `demo` (fake data), `touch_test`, `wiring_test` (old `main.cpp`, has its own copy of the display setup).
 - Touch test: raw check, 4 targets, 5 check taps, draw pad. Saves `cal` only on PASS. Button 35 restarts, button 0 flips.
 - Upload port is fixed to the T-Display's USB serial number in `platformio.ini`. A ZMK keyboard is also a serial port on this PC. New board = change it there. PlatformIO wildcards do not match `/dev/serial/by-id`.
 - `pio run -t upload`, `pio device monitor` (115200). Upload fails: hold button 0 while it starts.
@@ -184,7 +225,7 @@ Rules:
 ## Architecture (proposed, not built)
 
 - One module per dashboard: hub tile, screens, data, own timeout. One dead service must not break the others.
-- The Pi bridge talks to every service. The display only draws. API keys and passwords stay on the Pi.
+- OctoPrint: the display talks to it directly over Wi-Fi. The key is a separate application key of a limited user, because it is stored on the display. AdGuard and OpenWrt: decide later.
 - Every message carries a service name.
 - New service = one Pi plugin + one screen module.
 - Print done or failed: jump to the OctoPrint screen from anywhere. Not designed yet.
@@ -192,5 +233,5 @@ Rules:
 
 ## Open questions
 
-1. Link to the Pi: Wi-Fi (suggested, display can sit anywhere) or USB serial (simpler, reuses the bridge).
+1. Do the extension's thumbnails (PNG) decode and shrink fine on the ESP32 without PSRAM? Not tested.
 2. Exact driver chip on the 2.8" module.

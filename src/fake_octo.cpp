@@ -57,6 +57,7 @@ void FakeOcto::load(const OctoJob &j, const WallClock &clock) {
 }
 
 void FakeOcto::send(uint16_t id, OctoCmd c, int a) {
+  if (c == OctoCmd::List) return;
   cmdId = id;
   cmd = c;
   arg = a;
@@ -91,7 +92,7 @@ void FakeOcto::handle(OctoCmd c, int a, const WallClock &clock) {
       st.lastOk = false;
       st.lastSec = st.elapsedSec;
       break;
-    case OctoCmd::Retry: break;
+    case OctoCmd::Retry: case OctoCmd::List: break;
   }
 }
 
@@ -129,6 +130,7 @@ bool FakeOcto::poll(uint32_t now, const WallClock &clock) {
     st.pct = (st.elapsedSec * 100 + st.job.estSec / 2) / st.job.estSec;
     if (st.state == OctoState::Printing && st.pct > 99) st.pct = 99;
   }
+  if (fresh && online) st.heard++;
   return fresh && online;
 }
 

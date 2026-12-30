@@ -1,2 +1,5 @@
 .pio/
 .vscode/
+
+# Wi-Fi password and OctoPrint key
+/config.ini

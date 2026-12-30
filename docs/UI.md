@@ -87,17 +87,21 @@ Write it once and pass the values in.
 - Redraw only what changed: values, bar, clock. Full redraw only on screen change.
 - To stop flicker, draw each changed box in a small sprite, then push it.
 - Print thumbnail box is 116x116 with a 1 px border, so the picture is 114x114 = about 25 KB in RGB565. Last job on `idle` is 72x72, file rows use 40x40.
-- The existing bridge sends 80x80 and 56x56. Change the bridge sizes instead of scaling on the ESP32.
+- The display loads the PNG from the OctoPrint plugin, or from the G-code if the plugin has none, cuts the empty edges and shrinks it. No bridge.
 - Touch areas: whole button. Home icon 44x32, but accept touches a little below it too.
 
 ## Built in firmware (31 Dec 2026)
 
-All screens are built with fake data in `src/octoprint.cpp` and `src/hub.cpp`. Works on the real board, accepted by the user.
+All screens are built in `src/octoprint.cpp` and `src/hub.cpp`. Works on the real board, accepted by the user.
 
 Behavior added:
 - Command timeout is 5 s. No data for 10 s = `nohost`.
 - Taps are ignored for 400 ms after a screen change.
 - Previous and next wrap around.
+- `nohost` with header NO PRINTER: OctoPrint answers, but the printer is off. Retry connects the printer.
+- `files` shows `Loading files..` until the list is there.
+- Picture boxes show `Loading` (`...` in file rows) until the picture is there. Cube icon = no picture.
+- Last job without a known time: only `Done` or `Stopped`.
 - Dismiss and Back show `idle` on the display only. The printer state is not changed.
 - Times of 10 h and more use the smaller number font in Big 1.
 
