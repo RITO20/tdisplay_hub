@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>tdisplay_hub UI reference</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Mono:wght@500;700&family=Noto+Sans:wght@500;700&display=swap">
+<style>
+body{margin:0;padding:24px;background:#e9e9e9;color:#111;font:16px/1.5 'Noto Sans',sans-serif}
+h1{font-size:24px;margin:0}h2{font-size:18px;margin:32px 0 12px}p{margin:4px 0 16px;max-width:70ch}
+.grid{display:flex;flex-wrap:wrap;gap:24px}figure{margin:0}figcaption{font-weight:700;margin-bottom:6px}
+.dev{overflow:hidden}body.real .dev>div{zoom:.5}
+</style>
+</head>
+<body>
+<h1>tdisplay_hub UI reference</h1>
+<p>Drawn at 2x. Real screen is 240x320, so divide pixel values by 2. Data is fake. Instructions: UI.md.</p>
+<label><input type="checkbox" id="real"> Show at real pixel size (240x320)</label>
+<h2>Try it (tap the buttons)</h2>
+<div id="live"></div>
+<h2>All screens</h2>
+<div class="grid" id="all"></div>
+
+<!-- 2.8 inch screen. {{name}} = value from renderVals(), sc-if = condition, sc-for = loop -->
+<template id="main">
+<div style="width: 480px; height: 640px; box-sizing: border-box; background: #000000; color: #ffffff; font-family: 'Noto Sans', sans-serif; display: flex; flex-direction: column; overflow: hidden">
+
+<sc-if value="{{inApp}}">
+<div style="height: 64px; flex: none; box-sizing: border-box; padding-right: 16px; display: flex; align-items: center; color: #000000; background: {{accent}}">
+<button aria-label="Home" onClick="{{goHome}}" style="width: 88px; height: 64px; box-sizing: border-box; padding: 0; display: flex; align-items: center; justify-content: center; background: transparent; color: #000000; border: 0; border-right: 2px solid #000000; cursor: pointer">
+<svg aria-hidden="true" viewBox="0 0 24 24" width="40" height="40"><path d="M3 12 L12 4 L21 12 M6 10 V20 H18 V10" fill="none" stroke="currentColor" stroke-width="3"></path></svg>
+</button>
+<div style="flex: 1; padding-left: 16px; font-size: 26px; font-weight: 700; letter-spacing: 1px">{{label}}</div>
+<div style="font-family: 'Noto Sans Mono', monospace; font-size: 26px; font-weight: 700">{{clock}}</div>
+</div>
+</sc-if>
+
+<sc-if value="{{isHome}}">
+<div style="flex: 1; box-sizing: border-box; padding: 8px 16px 16px; display: flex; flex-direction: column; justify-content: space-between">
+<div>
+<div style="font-family: 'Noto Sans Mono', monospace; font-weight: 700; font-size: 132px; line-height: 150px; letter-spacing: -6px">22:33</div>
+<div style="font-size: 32px; line-height: 42px; font-weight: 700; color: #D6D6D6">Wed 30 Dec</div>
+</div>
+<button onClick="{{openOcto}}" style="width: 100%; box-sizing: border-box; padding: 16px; display: flex; flex-direction: column; gap: 14px; background: #141414; color: #ffffff; border: 2px solid {{tile.accent}}; border-radius: 8px; font-family: 'Noto Sans', sans-serif; text-align: left; cursor: pointer">
+<span style="width: 100%; display: flex; justify-content: space-between; align-items: center">
+<span style="font-size: 30px; line-height: 38px; font-weight: 700">OctoPrint</span>
+<span style="font-size: 22px; font-weight: 700; color: {{tile.accent}}">{{tile.label}}</span>
+</span>
+<sc-if value="{{tile.job}}">
+<span style="width: 100%; display: flex; justify-content: space-between; align-items: baseline; font-family: 'Noto Sans Mono', monospace; font-weight: 700; line-height: 66px">
+<span style="font-size: 60px; letter-spacing: -2px">{{tile.big}}</span>
+<span style="font-size: 32px; color: {{tile.accent}}">{{tile.side}}</span>
+</span>
+<span style="display: block; width: 100%; height: 24px; box-sizing: border-box; border: 2px solid #7B7D7B; padding: 3px"><span style="display: block; height: 100%; width: {{tile.bar}}; background: {{tile.accent}}"></span></span>
+</sc-if>
+<sc-if value="{{tile.note}}">
+<span style="font-size: 28px; line-height: 104px; font-weight: 500; color: #D6D6D6">{{tile.note}}</span>
+</sc-if>
+</button>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+<div style="height: 136px; box-sizing: border-box; padding: 16px; display: flex; flex-direction: column; justify-content: space-between; border: 2px dashed #5A5A5A; border-radius: 8px">
+<div style="font-size: 28px; line-height: 36px; font-weight: 700; color: #A6A6A6">AdGuard</div>
+<div style="font-size: 22px; line-height: 30px; font-weight: 500; color: #A6A6A6">Later</div>
+</div>
+<div style="height: 136px; box-sizing: border-box; padding: 16px; display: flex; flex-direction: column; justify-content: space-between; border: 2px dashed #5A5A5A; border-radius: 8px">
+<div style="font-size: 28px; line-height: 36px; font-weight: 700; color: #A6A6A6">OpenWrt</div>
+<div style="font-size: 22px; line-height: 30px; font-weight: 500; color: #A6A6A6">Later</div>
+</div>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{isJob}}">
+<div style="flex: 1; box-sizing: border-box; padding: 16px 16px 8px; display: flex; flex-direction: column; justify-content: space-between">
+<div style="display: flex; gap: 18px">
+<div style="position: relative; width: 232px; height: 232px; flex: none; background: #141414; border: 2px solid #333333; box-sizing: border-box">
+<svg role="img" aria-label="Preview of the print" viewBox="0 0 104 104" width="228" height="228" style="display: block; opacity: {{thumbOpacity}}">
+<polygon points="52,86 14,67 52,48 90,67" fill="#2b2b2b"></polygon>
+<polygon points="22,60 52,75 52,82 22,67" fill="#c96a00"></polygon>
+<polygon points="82,60 52,75 52,82 82,67" fill="#8f4b00"></polygon>
+<polygon points="52,45 22,60 52,75 82,60" fill="#ff9a1f"></polygon>
+<polygon points="34,28 52,37 52,66 34,57" fill="#c96a00"></polygon>
+<polygon points="70,28 52,37 52,66 70,57" fill="#8f4b00"></polygon>
+<polygon points="52,19 34,28 52,37 70,28" fill="#ffb14d"></polygon>
+<ellipse cx="52" cy="28" rx="9" ry="4.5" fill="#3a1f00"></ellipse>
+</svg>
+<sc-if value="{{isPause}}">
+<div style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 16px">
+<div style="width: 20px; height: 76px; background: #FFA500"></div>
+<div style="width: 20px; height: 76px; background: #FFA500"></div>
+</div>
+</sc-if>
+</div>
+
+<div style="flex: 1; display: flex; flex-direction: column; justify-content: space-between">
+<div>
+<div style="font-size: 22px; font-weight: 700; color: #A6A6A6">{{bigA.label}}</div>
+<div style="font-family: 'Noto Sans Mono', monospace; font-weight: 700; font-size: 76px; line-height: 84px; letter-spacing: -2px">{{bigA.val}}</div>
+</div>
+<div>
+<div style="font-size: 22px; font-weight: 700; color: #A6A6A6">{{bigB.label}}</div>
+<div style="font-family: 'Noto Sans Mono', monospace; font-weight: 700; font-size: 60px; line-height: 72px; letter-spacing: -2px; color: {{accent}}">{{bigB.val}}</div>
+</div>
+</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 6px">
+<div style="font-size: 24px; line-height: 30px; font-weight: 500; color: #D6D6D6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">cable_clip_v3.gcode</div>
+<div style="height: 32px; box-sizing: border-box; border: 2px solid #7B7D7B; padding: 3px">
+<div style="height: 100%; width: {{barW}}; background: {{accent}}"></div>
+</div>
+</div>
+<div style="border-top: 2px solid #333333; padding-top: 12px; display: flex; justify-content: space-between">
+<sc-for list="{{stats}}" as="s">
+<div>
+<div style="font-size: 20px; font-weight: 700; line-height: 26px; color: #A6A6A6">{{s.label}}</div>
+<div style="font-family: 'Noto Sans Mono', monospace; font-weight: 700; font-size: 34px; line-height: 44px">{{s.val}}</div>
+</div>
+</sc-for>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{isIdle}}">
+<div style="flex: 1; box-sizing: border-box; padding: 8px 16px 0; display: flex; flex-direction: column; justify-content: space-between">
+<div>
+<div style="font-family: 'Noto Sans Mono', monospace; font-weight: 700; font-size: 148px; line-height: 176px; letter-spacing: -6px">22:33</div>
+<div style="font-size: 36px; line-height: 46px; font-weight: 700; color: #D6D6D6">Wed 30 Dec</div>
+</div>
+<div style="border-top: 2px solid #333333; padding: 18px 0 16px; display: flex; gap: 18px; align-items: center">
+<svg role="img" aria-label="Preview of the last job" viewBox="0 0 104 104" width="144" height="144" style="flex: none; background: #141414">
+<polygon points="22,60 52,75 52,82 22,67" fill="#c96a00"></polygon>
+<polygon points="82,60 52,75 52,82 82,67" fill="#8f4b00"></polygon>
+<polygon points="52,45 22,60 52,75 82,60" fill="#ff9a1f"></polygon>
+<polygon points="34,28 52,37 52,66 34,57" fill="#c96a00"></polygon>
+<polygon points="70,28 52,37 52,66 70,57" fill="#8f4b00"></polygon>
+<polygon points="52,19 34,28 52,37 70,28" fill="#ffb14d"></polygon>
+<ellipse cx="52" cy="28" rx="9" ry="4.5" fill="#3a1f00"></ellipse>
+</svg>
+<div>
+<div style="font-size: 20px; line-height: 28px; font-weight: 700; color: #A6A6A6">LAST JOB</div>
+<div style="font-size: 28px; line-height: 38px; font-weight: 500">cable_clip_v3.gcode</div>
+<div style="font-size: 26px; line-height: 36px; font-weight: 700; color: #00FF66">Done in 4:12</div>
+</div>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{isFiles}}">
+<div style="flex: 1; display: flex; flex-direction: column">
+<sc-for list="{{files}}" as="f">
+<button onClick="{{f.pick}}" style="flex: 1; width: 100%; box-sizing: border-box; padding: 0 16px; display: flex; align-items: center; gap: 18px; background: #000000; color: #ffffff; border: 0; border-bottom: 2px solid #333333; font-family: 'Noto Sans', sans-serif; text-align: left; cursor: pointer">
+<svg aria-hidden="true" viewBox="0 0 80 80" width="80" height="80" style="flex: none; background: #141414">
+<path d="{{f.top}}" fill="#ff9a1f"></path>
+<path d="{{f.left}}" fill="#c96a00"></path>
+<path d="{{f.right}}" fill="#8f4b00"></path>
+</svg>
+<span style="flex: 1; min-width: 0">
+<span style="display: block; font-size: 28px; line-height: 38px; font-weight: 500">{{f.name}}</span>
+<span style="display: block; font-size: 22px; line-height: 30px; font-weight: 500; color: #A6A6A6">{{f.meta}}</span>
+</span>
+<span style="font-family: 'Noto Sans Mono', monospace; font-size: 32px; font-weight: 700; color: #00E0FF">{{f.time}}</span>
+</button>
+</sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{isConfirm}}">
+<div style="flex: 1; box-sizing: border-box; padding: 0 32px; display: flex; flex-direction: column; justify-content: center; gap: 16px">
+<div style="font-size: 48px; line-height: 58px; font-weight: 700">Stop this print?</div>
+<div style="font-size: 28px; line-height: 38px; font-weight: 500; color: #D6D6D6">cable_clip_v3.gcode<br>67% done.<br>You can't resume after this.</div>
+</div>
+</sc-if>
+
+<sc-if value="{{isNoHost}}">
+<div style="flex: 1; box-sizing: border-box; padding: 0 32px; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 24px">
+<svg aria-hidden="true" viewBox="0 0 72 66" width="144" height="132" style="flex: none">
+<path d="M36 6 L68 62 L4 62 Z" fill="none" stroke="#FF4040" stroke-width="6" stroke-linejoin="round"></path>
+<rect x="33" y="25" width="6" height="19" fill="#FF4040"></rect>
+<rect x="33" y="49" width="6" height="6" fill="#FF4040"></rect>
+</svg>
+<div>
+<div style="font-size: 40px; line-height: 50px; font-weight: 700">OctoPrint lost</div>
+<div style="font-size: 26px; line-height: 38px; font-weight: 500; color: #D6D6D6">No data for 14 s<br>Last seen 22:33<br>Check Pi and link</div>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{inApp}}">
+<div style="height: 112px; flex: none; box-sizing: border-box; padding: 12px 16px 16px; display: flex; gap: 12px">
+<sc-for list="{{keys}}" as="k">
+<button aria-label="{{k.aria}}" onClick="{{k.go}}" style="flex: {{k.grow}} 1 0; min-width: 0; height: 84px; box-sizing: border-box; display: flex; align-items: center; justify-content: center; gap: 10px; border: 2px solid {{k.line}}; border-radius: 8px; background: {{k.bg}}; color: {{k.fg}}; font-family: 'Noto Sans', sans-serif; font-size: 30px; font-weight: 700; cursor: pointer">
+<svg aria-hidden="true" viewBox="0 0 24 24" width="32" height="32" style="flex: none"><path d="{{k.icon}}" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="square"></path></svg>
+<sc-if value="{{k.label}}"><span>{{k.label}}</span></sc-if>
+</button>
+</sc-for>
+</div>
+</sc-if>
+
+</div>
+</template>
+
+<!-- built-in 1.14 inch screen, optional -->
+<template id="glance">
+<div style="width: 270px; height: 480px; box-sizing: border-box; background: #000000; color: #ffffff; font-family: 'Noto Sans', sans-serif; display: flex; flex-direction: column; overflow: hidden">
+<div style="height: 44px; flex: none; box-sizing: border-box; padding: 0 14px; display: flex; align-items: center; justify-content: space-between; background: #00E0FF; color: #000000; font-size: 22px; font-weight: 700"><span>PRINTING</span><span style="font-family: 'Noto Sans Mono', monospace; font-weight: 700">22:33</span></div>
+<div style="flex: 1; box-sizing: border-box; padding: 10px 14px 18px; display: flex; flex-direction: column; justify-content: space-between">
+<div style="font-family: 'Noto Sans Mono', monospace; font-weight: 700; font-size: 128px; line-height: 150px; letter-spacing: -6px">67%</div>
+<div style="height: 32px; box-sizing: border-box; border: 2px solid #7B7D7B; padding: 4px"><div style="height: 100%; width: 67%; background: #00E0FF"></div></div>
+<div>
+<div style="font-size: 22px; line-height: 28px; font-weight: 700; color: #A6A6A6">LEFT</div>
+<div style="font-family: 'Noto Sans Mono', monospace; font-weight: 700; font-size: 64px; line-height: 74px; letter-spacing: -2px; color: #00E0FF">1:24</div>
+</div>
+<div style="border-top: 2px solid #333333; padding-top: 10px; display: flex; justify-content: space-between; align-items: baseline">
+<div style="font-size: 22px; font-weight: 700; color: #A6A6A6">ETA</div>
+<div style="font-family: 'Noto Sans Mono', monospace; font-weight: 700; font-size: 38px; line-height: 46px">23:57</div>
+</div>
+</div>
+</div>
+</template>
+
+<script>
+// Small renderer for the templates above.
+const get = (path, scope) => path.trim().split('.').reduce((o, k) => (o == null ? o : o[k]), scope);
+const fill = (s, scope) => s.replace(/\{\{(.+?)\}\}/g, (_, p) => get(p, scope) ?? '');
+const one = (s) => s.replace(/^\{\{|\}\}$/g, '');
+function render(node, scope, out) {
+  for (const n of node.childNodes) {
+    if (n.nodeType === 3) { out.append(fill(n.data, scope)); continue; }
+    if (n.nodeType !== 1) continue;
+    const tag = n.localName;
+    if (tag === 'sc-if') { if (get(one(n.getAttribute('value')), scope)) render(n, scope, out); continue; }
+    if (tag === 'sc-for') {
+      for (const item of get(one(n.getAttribute('list')), scope)) render(n, { ...scope, [n.getAttribute('as')]: item }, out);
+      continue;
+    }
+    const el = document.createElementNS(n.namespaceURI, tag);
+    for (const a of n.attributes) {
+      if (a.name === 'onclick') el.addEventListener('click', get(one(a.value), scope));
+      else el.setAttribute(a.name, fill(a.value, scope));
+    }
+    render(n, scope, el);
+    out.append(el);
+  }
+}
+class DCLogic {
+  constructor(props) { this.props = props; }
+  setState(s) { this.state = { ...this.state, ...s }; this.draw(); }
+  mount(host) { this.host = host; this.draw(); }
+  draw() {
+    this.host.textContent = '';
+    render(document.getElementById('main').content, this.renderVals(), this.host);
+  }
+}
+
+// ---- screen states, colors, buttons and navigation ----
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { scr: null, from: 'print', octo: 'print' };
+  }
+  renderVals() {
+    const CY = '#00E0FF', GR = '#00FF66', OR = '#FFA500', RD = '#FF4040', WH = '#FFFFFF';
+    const s = this.state.scr || this.props.scr || 'print';
+    const to = (scr) => () => this.setState({ scr: scr, from: s });
+    const I = {
+      pause: 'M8 5 V19 M16 5 V19', play: 'M8 5 L18 12 L8 19 Z', stop: 'M6 6 L18 18 M18 6 L6 18',
+      ok: 'M5 13 L10 18 L19 7', back: 'M15 5 L8 12 L15 19', next: 'M9 5 L16 12 L9 19',
+      again: 'M19 12 A7 7 0 1 1 16.5 6.6 M17 2 V7 H12', files: 'M4 6 H20 M4 12 H20 M4 18 H20'
+    };
+    const main = (label, icon, c, go, grow) => ({ label, icon, bg: c, line: c, fg: '#000000', go, grow: grow || 1 });
+    const alt = (label, icon, go, c) => ({ label, icon, bg: '#141414', line: '#5A5A5A', fg: c || WH, go, grow: 1 });
+    const st = (label, val) => ({ label, val });
+    const S = {
+      print: { label: 'PRINTING', accent: CY, bar: '67%', a: st('DONE', '67%'), b: st('LEFT', '1:24'),
+        stats: [st('ETA', '23:57'), st('ELAPSED', '2:48'), st('FILAMENT', '3.2 m')],
+        keys: [main('Pause', I.pause, CY, to('pause')), alt('Cancel', I.stop, to('confirm'), '#FF6B6B')] },
+      pause: { label: 'PAUSED', accent: OR, bar: '67%', a: st('DONE', '67%'), b: st('PAUSED', '4m'),
+        stats: [st('LEFT', '1:24'), st('ELAPSED', '2:48'), st('FILAMENT', '3.2 m')],
+        keys: [main('Resume', I.play, OR, to('print')), alt('Cancel', I.stop, to('confirm'), '#FF6B6B')] },
+      confirm: { label: 'CANCEL PRINT', accent: RD,
+        keys: [alt('Go back', I.back, to(this.state.from === 'pause' ? 'pause' : 'print')), main('Stop now', I.stop, RD, to('cancel'))] },
+      done: { label: 'COMPLETE', accent: GR, bar: '100%', a: st('TOTAL', '4:12'), b: st('DONE AT', '23:57'),
+        stats: [st('FILAMENT', '3.2 m'), st('MATERIAL', 'PLA')],
+        keys: [main('Dismiss', I.ok, GR, to('idle')), alt('Reprint', I.again, to('loaded'))] },
+      cancel: { label: 'CANCELLED', accent: RD, bar: '67%', a: st('RAN FOR', '2:48'), b: st('STOPPED', '22:33'),
+        stats: [st('REACHED', '67%'), st('MATERIAL', 'PLA')],
+        keys: [alt('Dismiss', I.ok, to('idle')), alt('Reprint', I.again, to('loaded'))] },
+      loaded: { label: 'LOADED', accent: CY, bar: '0%', a: st('EST TIME', '4:12'), b: st('ENDS', '02:45'),
+        stats: [st('FILAMENT', '3.2 m'), st('MATERIAL', 'PLA')],
+        keys: [alt('Files', I.back, to('files')), main('Start print', I.play, CY, to('print'), 1.6)] },
+      idle: { label: 'READY', accent: WH,
+        keys: [main('Files', I.files, WH, to('files')), alt('Reprint', I.again, to('loaded'))] },
+      files: { label: 'FILES 1/3', accent: WH,
+        keys: [{ ...alt('Back', I.back, to('idle')), grow: 1.6 }, { ...alt('', I.back, to('files')), aria: 'Previous page' }, { ...alt('', I.next, to('files')), aria: 'Next page' }] },
+      nohost: { label: 'NO HOST', accent: RD,
+        keys: [main('Retry', I.again, RD, to('idle'))] }
+    };
+    const under = s === 'confirm' ? (this.state.from === 'pause' ? 'pause' : 'print') : s;
+    const octo = s === 'home' ? this.state.octo : under;
+    const o = S[octo];
+    const v = S[s] || o;
+    const pick = to('loaded');
+    const box = (h, w) => ({
+      top: 'M40 ' + (56 - h - w / 2) + ' L' + (40 + w) + ' ' + (56 - h) + ' L40 ' + (56 - h + w / 2) + ' L' + (40 - w) + ' ' + (56 - h) + ' Z',
+      left: 'M' + (40 - w) + ' ' + (56 - h) + ' L40 ' + (56 - h + w / 2) + ' V' + (56 + w / 2) + ' L' + (40 - w) + ' 56 Z',
+      right: 'M' + (40 + w) + ' ' + (56 - h) + ' L40 ' + (56 - h + w / 2) + ' V' + (56 + w / 2) + ' L' + (40 + w) + ' 56 Z'
+    });
+    return {
+      inApp: s !== 'home', isHome: s === 'home',
+      goHome: () => this.setState({ scr: 'home', octo: under }),
+      openOcto: () => this.setState({ scr: octo, from: octo }),
+      tile: { label: o.label, accent: o.accent, job: !!o.a, big: o.a ? o.a.val : '', side: o.b ? o.b.label.toLowerCase() + ' ' + o.b.val : '',
+        bar: o.bar || '0%', note: o.a ? '' : octo === 'nohost' ? 'No data. Tap to check.' : 'Idle. Tap to pick a file.' },
+      label: v.label, accent: v.accent, clock: s === 'done' ? '23:58' : '22:33',
+      isJob: s !== 'home' && !!v.a, isPause: s === 'pause', isIdle: s === 'idle', isFiles: s === 'files',
+      isConfirm: s === 'confirm', isNoHost: s === 'nohost',
+      thumbOpacity: s === 'pause' || s === 'cancel' ? 0.45 : 1,
+      bigA: v.a || st('', ''), bigB: v.b || st('', ''), stats: v.stats || [], barW: v.bar || '0%', keys: v.keys.map((k) => ({ ...k, aria: k.aria || k.label })),
+      files: [
+        { name: 'cable_clip_v3', meta: 'PLA, 3.2 m', time: '4:12', pick, ...box(10, 28) },
+        { name: 'fan_duct_left', meta: 'PETG, 7.8 m', time: '6:40', pick, ...box(34, 18) },
+        { name: 'drawer_knob_x4', meta: 'PLA, 1.9 m', time: '1:55', pick, ...box(22, 22) },
+        { name: 'spool_spacer', meta: 'PLA, 5.4 m', time: '3:20', pick, ...box(16, 26) }
+      ]
+    };
+  }
+}
+
+const SCREENS = [['home', 'Home hub'], ['idle', 'Ready'], ['files', 'Files'], ['loaded', 'Loaded'], ['print', 'Printing'],
+  ['pause', 'Paused'], ['confirm', 'Cancel check'], ['done', 'Complete'], ['cancel', 'Cancelled'], ['nohost', 'No host']];
+const box = (w, h) => Object.assign(document.createElement('div'), { className: 'dev', style: 'width:fit-content' });
+const live = box(); document.getElementById('live').append(live);
+new Component({ scr: 'home' }).mount(live);
+const all = document.getElementById('all');
+const add = (id, name, host) => {
+  const f = document.createElement('figure'); f.id = 's-' + id;
+  f.append(Object.assign(document.createElement('figcaption'), { textContent: name }), host); all.append(f);
+};
+for (const [id, name] of SCREENS) { const h = box(); new Component({ scr: id }).mount(h); add(id, name, h); }
+const g = box(); render(document.getElementById('glance').content, {}, g); add('glance', 'Built-in 1.14 inch (optional)', g);
+document.getElementById('real').onchange = (e) => document.body.classList.toggle('real', e.target.checked);
+</script>
+</body>
+</html>
