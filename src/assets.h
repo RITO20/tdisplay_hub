@@ -1,12 +1,12 @@
 // Made by tools/gen_assets.py. Do not edit.
 #pragma once
 #include "canvas.h"
-extern const Font mono74;
 extern const Font mono66;
 extern const Font mono64;
 extern const Font mono38;
 extern const Font mono32;
 extern const Font mono30;
+extern const Font mono26;
 extern const Font mono19;
 extern const Font mono17;
 extern const Font mono16;

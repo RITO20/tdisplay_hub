@@ -12,6 +12,8 @@ constexpr uint16_t rgb(uint32_t c) {
 }
 
 float textWidth(const Font &f, const char *s, float spacing = 0);
+bool hasAmPm(const char *s);  // "9:05 PM"
+float timeWidth(const Font &f, const Font &small, const char *s, float spacing = 0);
 
 class Canvas {
  public:
@@ -25,6 +27,8 @@ class Canvas {
   // y = top of the CSS text box, x may be a fraction. Returns the end x.
   float text(float x, float y, const char *s, const Font &f, uint16_t c, float spacing = 0);
   float textRight(float x, float y, const char *s, const Font &f, uint16_t c, float spacing = 0);
+  // Like text, but the AM or PM of a clock time is drawn in the small font.
+  float time(float x, float y, const char *s, const Font &f, const Font &small, uint16_t c, float spacing = 0);
   // Cuts long text with "..".
   void textCut(float x, float y, float maxW, const char *s, const Font &f, uint16_t c);
   void icon(int x, int y, const Icon &i, uint16_t c);

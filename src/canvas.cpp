@@ -19,6 +19,27 @@ float textWidth(const Font &f, const char *s, float spacing) {
   return t;
 }
 
+bool hasAmPm(const char *s) {
+  size_t n = strlen(s);
+  return n > 3 && s[n - 3] == ' ' && (s[n - 2] == 'A' || s[n - 2] == 'P') && s[n - 1] == 'M';
+}
+
+static const float AMPM_GAP = 2;
+
+static void digits(char *out, size_t size, const char *s) {  // "9:05 PM" -> "9:05"
+  size_t n = strlen(s) - 3;
+  if (n >= size) n = size - 1;
+  memcpy(out, s, n);
+  out[n] = 0;
+}
+
+float timeWidth(const Font &f, const Font &small, const char *s, float spacing) {
+  if (!hasAmPm(s)) return textWidth(f, s, spacing);
+  char t[24];
+  digits(t, sizeof t, s);
+  return textWidth(f, t, spacing) + AMPM_GAP + textWidth(small, s + strlen(s) - 2);
+}
+
 void Canvas::clear() { memset(b, 0, w * h * 2); }
 
 void Canvas::px(int x, int y, uint16_t c, int a) {
@@ -79,6 +100,14 @@ float Canvas::text(float x, float y, const char *s, const Font &f, uint16_t c, f
     x += g.adv / 64.0f + spacing;
   }
   return x;
+}
+
+float Canvas::time(float x, float y, const char *s, const Font &f, const Font &small, uint16_t c, float spacing) {
+  if (!hasAmPm(s)) return text(x, y, s, f, c, spacing);
+  char t[24];
+  digits(t, sizeof t, s);
+  x = text(x, y, t, f, c, spacing) + AMPM_GAP;
+  return text(x, y + (f.px - small.px) * 1.069f, s + strlen(s) - 2, small, c);  // same baseline
 }
 
 float Canvas::textRight(float x, float y, const char *s, const Font &f, uint16_t c, float sp) {

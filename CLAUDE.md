@@ -71,6 +71,7 @@ File list in flash, 1 Jan 2027: tested on the real board with a test copy that t
 4. API key belongs to an admin user, swap it for a limited one (needs file download too).
 5. Many new files show `--` for time and filament, OctoPrint has not analyzed them.
 6. The thumbnail plugin stopped extracting pictures after 15 Nov 2026. Display works around it.
+7. Built-in screen: a filament length of 100 m or more overlaps the word FILAMENT. Seen on PC pictures.
 
 ## Next steps
 
@@ -113,6 +114,7 @@ OctoPrint link, decisions:
 - Printer off but OctoPrint up: `NO PRINTER`. Retry then connects the printer. Never by itself.
 
 Decisions:
+- Clock times are 12 h with AM / PM (user request, 1 Jan 2027). Works on the real board, user said yes to the look. Design files were updated too. Durations stay `1:24`.
 - After a tap the button looks pressed until the printer answers with the command id (`ack`), or 5 s pass. Home always works.
 - No data for 10 s = NO HOST.
 - 400 ms tap guard after every screen change, so a double tap on Cancel can't hit Stop now.
@@ -190,7 +192,7 @@ My earlier dashboard: XIAO nRF52840, 1.8" ST7735, USB serial. Reuse from it:
 ## UI spec
 
 Short version. Full instructions are in `docs/UI.md`.
-`docs/ui_reference.html` and the PNG files are drawn at 2x. Divide their pixel values by 2. `docs/ui_layout.json` is already real pixels. JSON and PNG files were made again from the HTML on 31 Dec 2026.
+`docs/ui_reference.html` and the PNG files are drawn at 2x. Divide their pixel values by 2. `docs/ui_layout.json` is already real pixels. JSON and PNG files were made again from the HTML on 1 Jan 2027.
 
 Real pixels, 240x320:
 - Header 32 high, state color background, black text. Home button 44x32 at the left, clock at the right.

@@ -19,10 +19,11 @@ struct WallClock {
 
 struct Str { char s[24]; operator const char *() const { return s; } };
 
-inline Str fmtClock(int minutes) {  // 24 h HH:MM
+inline Str fmtClock(int minutes) {  // 12 h, 9:05 PM
   Str r;
   if (minutes < 0) snprintf(r.s, sizeof r.s, "--:--");
-  else snprintf(r.s, sizeof r.s, "%02d:%02d", minutes / 60 % 24, minutes % 60);
+  else snprintf(r.s, sizeof r.s, "%d:%02d %s", (minutes / 60 + 11) % 12 + 1, minutes % 60,
+                minutes / 60 % 24 < 12 ? "AM" : "PM");
   return r;
 }
 

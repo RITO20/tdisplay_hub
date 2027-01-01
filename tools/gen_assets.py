@@ -9,9 +9,10 @@ FD = '/usr/share/fonts/noto/'
 ASCII = ''.join(map(chr, range(32, 127)))
 DIGITS = '0123456789:%-.hms '
 FONTS = [  # name, file, px, characters
-    ('mono74', 'NotoSansMono-Bold', 74, '0123456789:- '), ('mono66', 'NotoSansMono-Bold', 66, '0123456789:- '),
+    ('mono66', 'NotoSansMono-Bold', 66, '0123456789:- '),
     ('mono64', 'NotoSansMono-Bold', 64, DIGITS), ('mono38', 'NotoSansMono-Bold', 38, DIGITS),
     ('mono32', 'NotoSansMono-Bold', 32, DIGITS), ('mono30', 'NotoSansMono-Bold', 30, DIGITS),
+    ('mono26', 'NotoSansMono-Bold', 26, DIGITS),
     ('mono19', 'NotoSansMono-Bold', 19, ASCII), ('mono17', 'NotoSansMono-Bold', 17, ASCII),
     ('mono16', 'NotoSansMono-Bold', 16, ASCII), ('mono13', 'NotoSansMono-Bold', 13, ASCII),
     ('mono11', 'NotoSansMono-Bold', 11, ASCII),

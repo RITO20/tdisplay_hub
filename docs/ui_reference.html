@@ -38,7 +38,7 @@ h1{font-size:24px;margin:0}h2{font-size:18px;margin:32px 0 12px}p{margin:4px 0 1
 <sc-if value="{{isHome}}">
 <div style="flex: 1; box-sizing: border-box; padding: 8px 16px 16px; display: flex; flex-direction: column; justify-content: space-between">
 <div>
-<div style="font-family: 'Noto Sans Mono', monospace; font-weight: 700; font-size: 132px; line-height: 150px; letter-spacing: -6px">22:33</div>
+<div style="font-family: 'Noto Sans Mono', monospace; font-weight: 700; font-size: 132px; line-height: 150px; letter-spacing: -6px">10:33<span style="font-family: 'Noto Sans', sans-serif; font-size: 36px; line-height: 0; letter-spacing: 0; margin-left: 4px">PM</span></div>
 <div style="font-size: 32px; line-height: 42px; font-weight: 700; color: #D6D6D6">Wed 30 Dec</div>
 </div>
 <button onClick="{{openOcto}}" style="width: 100%; box-sizing: border-box; padding: 16px; display: flex; flex-direction: column; gap: 14px; background: #141414; color: #ffffff; border: 2px solid {{tile.accent}}; border-radius: 8px; font-family: 'Noto Sans', sans-serif; text-align: left; cursor: pointer">
@@ -49,7 +49,7 @@ h1{font-size:24px;margin:0}h2{font-size:18px;margin:32px 0 12px}p{margin:4px 0 1
 <sc-if value="{{tile.job}}">
 <span style="width: 100%; display: flex; justify-content: space-between; align-items: baseline; font-family: 'Noto Sans Mono', monospace; font-weight: 700; line-height: 66px">
 <span style="font-size: 60px; letter-spacing: -2px">{{tile.big}}</span>
-<span style="font-size: 32px; color: {{tile.accent}}">{{tile.side}}</span>
+<span style="font-size: 32px; color: {{tile.accent}}">{{tile.side}}<sc-if value="{{tile.ap}}"><span style="font-family: 'Noto Sans', sans-serif; font-size: 22px; line-height: 0; letter-spacing: 0; margin-left: 4px">{{tile.ap}}</span></sc-if></span>
 </span>
 <span style="display: block; width: 100%; height: 24px; box-sizing: border-box; border: 2px solid #7B7D7B; padding: 3px"><span style="display: block; height: 100%; width: {{tile.bar}}; background: {{tile.accent}}"></span></span>
 </sc-if>
@@ -99,7 +99,7 @@ h1{font-size:24px;margin:0}h2{font-size:18px;margin:32px 0 12px}p{margin:4px 0 1
 </div>
 <div>
 <div style="font-size: 22px; font-weight: 700; color: #A6A6A6">{{bigB.label}}</div>
-<div style="font-family: 'Noto Sans Mono', monospace; font-weight: 700; font-size: 60px; line-height: 72px; letter-spacing: -2px; color: {{accent}}">{{bigB.val}}</div>
+<div style="font-family: 'Noto Sans Mono', monospace; font-weight: 700; font-size: {{bigBSize}}; line-height: 72px; letter-spacing: -2px; color: {{accent}}">{{bigB.val}}<sc-if value="{{bigB.ap}}"><span style="font-family: 'Noto Sans', sans-serif; font-size: 22px; line-height: 0; letter-spacing: 0; margin-left: 4px">{{bigB.ap}}</span></sc-if></div>
 </div>
 </div>
 </div>
@@ -114,7 +114,7 @@ h1{font-size:24px;margin:0}h2{font-size:18px;margin:32px 0 12px}p{margin:4px 0 1
 <sc-for list="{{stats}}" as="s">
 <div>
 <div style="font-size: 20px; font-weight: 700; line-height: 26px; color: #A6A6A6">{{s.label}}</div>
-<div style="font-family: 'Noto Sans Mono', monospace; font-weight: 700; font-size: 34px; line-height: 44px">{{s.val}}</div>
+<div style="font-family: 'Noto Sans Mono', monospace; font-weight: 700; font-size: 34px; line-height: 44px">{{s.val}}<sc-if value="{{s.ap}}"><span style="font-family: 'Noto Sans', sans-serif; font-size: 20px; line-height: 0; letter-spacing: 0; margin-left: 4px">{{s.ap}}</span></sc-if></div>
 </div>
 </sc-for>
 </div>
@@ -124,7 +124,7 @@ h1{font-size:24px;margin:0}h2{font-size:18px;margin:32px 0 12px}p{margin:4px 0 1
 <sc-if value="{{isIdle}}">
 <div style="flex: 1; box-sizing: border-box; padding: 8px 16px 0; display: flex; flex-direction: column; justify-content: space-between">
 <div>
-<div style="font-family: 'Noto Sans Mono', monospace; font-weight: 700; font-size: 148px; line-height: 176px; letter-spacing: -6px">22:33</div>
+<div style="font-family: 'Noto Sans Mono', monospace; font-weight: 700; font-size: 132px; line-height: 176px; letter-spacing: -6px">10:33<span style="font-family: 'Noto Sans', sans-serif; font-size: 36px; line-height: 0; letter-spacing: 0; margin-left: 4px">PM</span></div>
 <div style="font-size: 36px; line-height: 46px; font-weight: 700; color: #D6D6D6">Wed 30 Dec</div>
 </div>
 <div style="border-top: 2px solid #333333; padding: 18px 0 16px; display: flex; gap: 18px; align-items: center">
@@ -181,7 +181,7 @@ h1{font-size:24px;margin:0}h2{font-size:18px;margin:32px 0 12px}p{margin:4px 0 1
 </svg>
 <div>
 <div style="font-size: 40px; line-height: 50px; font-weight: 700">OctoPrint lost</div>
-<div style="font-size: 26px; line-height: 38px; font-weight: 500; color: #D6D6D6">No data for 14 s<br>Last seen 22:33<br>Check Pi and link</div>
+<div style="font-size: 26px; line-height: 38px; font-weight: 500; color: #D6D6D6">No data for 14 s<br>Last seen 10:33 PM<br>Check Pi and link</div>
 </div>
 </div>
 </sc-if>
@@ -203,7 +203,7 @@ h1{font-size:24px;margin:0}h2{font-size:18px;margin:32px 0 12px}p{margin:4px 0 1
 <!-- built-in 1.14 inch screen, optional -->
 <template id="glance">
 <div style="width: 270px; height: 480px; box-sizing: border-box; background: #000000; color: #ffffff; font-family: 'Noto Sans', sans-serif; display: flex; flex-direction: column; overflow: hidden">
-<div style="height: 44px; flex: none; box-sizing: border-box; padding: 0 14px; display: flex; align-items: center; justify-content: space-between; background: #00E0FF; color: #000000; font-size: 22px; font-weight: 700"><span>PRINTING</span><span style="font-family: 'Noto Sans Mono', monospace; font-weight: 700">22:33</span></div>
+<div style="height: 44px; flex: none; box-sizing: border-box; padding: 0 14px; display: flex; align-items: center; justify-content: space-between; background: #00E0FF; color: #000000; font-size: 22px; font-weight: 700"><span>PRINTING</span><span style="font-family: 'Noto Sans Mono', monospace; font-weight: 700">10:33 PM</span></div>
 <div style="flex: 1; box-sizing: border-box; padding: 10px 14px 18px; display: flex; flex-direction: column; justify-content: space-between">
 <div style="font-family: 'Noto Sans Mono', monospace; font-weight: 700; font-size: 128px; line-height: 150px; letter-spacing: -6px">67%</div>
 <div style="height: 32px; box-sizing: border-box; border: 2px solid #7B7D7B; padding: 4px"><div style="height: 100%; width: 67%; background: #00E0FF"></div></div>
@@ -213,7 +213,7 @@ h1{font-size:24px;margin:0}h2{font-size:18px;margin:32px 0 12px}p{margin:4px 0 1
 </div>
 <div style="border-top: 2px solid #333333; padding-top: 10px; display: flex; justify-content: space-between; align-items: baseline">
 <div style="font-size: 22px; font-weight: 700; color: #A6A6A6">ETA</div>
-<div style="font-family: 'Noto Sans Mono', monospace; font-weight: 700; font-size: 38px; line-height: 46px">23:57</div>
+<div style="font-family: 'Noto Sans Mono', monospace; font-weight: 700; font-size: 38px; line-height: 46px">11:57<span style="font-family: 'Noto Sans', sans-serif; font-size: 22px; line-height: 0; letter-spacing: 0; margin-left: 4px">PM</span></div>
 </div>
 </div>
 </div>
@@ -270,23 +270,23 @@ class Component extends DCLogic {
     };
     const main = (label, icon, c, go, grow) => ({ label, icon, bg: c, line: c, fg: '#000000', go, grow: grow || 1 });
     const alt = (label, icon, go, c) => ({ label, icon, bg: '#141414', line: '#5A5A5A', fg: c || WH, go, grow: 1 });
-    const st = (label, val) => ({ label, val });
+    const st = (label, val, ap) => ({ label, val, ap });  // ap = AM or PM, drawn small
     const S = {
       print: { label: 'PRINTING', accent: CY, bar: '67%', a: st('DONE', '67%'), b: st('LEFT', '1:24'),
-        stats: [st('ETA', '23:57'), st('ELAPSED', '2:48'), st('FILAMENT', '3.2 m')],
+        stats: [st('ETA', '11:57', 'PM'), st('ELAPSED', '2:48'), st('FILAMENT', '3.2 m')],
         keys: [main('Pause', I.pause, CY, to('pause')), alt('Cancel', I.stop, to('confirm'), '#FF6B6B')] },
       pause: { label: 'PAUSED', accent: OR, bar: '67%', a: st('DONE', '67%'), b: st('PAUSED', '4m'),
         stats: [st('LEFT', '1:24'), st('ELAPSED', '2:48'), st('FILAMENT', '3.2 m')],
         keys: [main('Resume', I.play, OR, to('print')), alt('Cancel', I.stop, to('confirm'), '#FF6B6B')] },
       confirm: { label: 'CANCEL PRINT', accent: RD,
         keys: [alt('Go back', I.back, to(this.state.from === 'pause' ? 'pause' : 'print')), main('Stop now', I.stop, RD, to('cancel'))] },
-      done: { label: 'COMPLETE', accent: GR, bar: '100%', a: st('TOTAL', '4:12'), b: st('DONE AT', '23:57'),
+      done: { label: 'COMPLETE', accent: GR, bar: '100%', a: st('TOTAL', '4:12'), b: st('DONE AT', '11:57', 'PM'),
         stats: [st('FILAMENT', '3.2 m'), st('MATERIAL', 'PLA')],
         keys: [main('Dismiss', I.ok, GR, to('idle')), alt('Reprint', I.again, to('loaded'))] },
-      cancel: { label: 'CANCELLED', accent: RD, bar: '67%', a: st('RAN FOR', '2:48'), b: st('STOPPED', '22:33'),
+      cancel: { label: 'CANCELLED', accent: RD, bar: '67%', a: st('RAN FOR', '2:48'), b: st('STOPPED', '10:33', 'PM'),
         stats: [st('REACHED', '67%'), st('MATERIAL', 'PLA')],
         keys: [alt('Dismiss', I.ok, to('idle')), alt('Reprint', I.again, to('loaded'))] },
-      loaded: { label: 'LOADED', accent: CY, bar: '0%', a: st('EST TIME', '4:12'), b: st('ENDS', '02:45'),
+      loaded: { label: 'LOADED', accent: CY, bar: '0%', a: st('EST TIME', '4:12'), b: st('ENDS', '2:45', 'AM'),
         stats: [st('FILAMENT', '3.2 m'), st('MATERIAL', 'PLA')],
         keys: [alt('Files', I.back, to('files')), main('Start print', I.play, CY, to('print'), 1.6)] },
       idle: { label: 'READY', accent: WH,
@@ -310,13 +310,13 @@ class Component extends DCLogic {
       inApp: s !== 'home', isHome: s === 'home',
       goHome: () => this.setState({ scr: 'home', octo: under }),
       openOcto: () => this.setState({ scr: octo, from: octo }),
-      tile: { label: o.label, accent: o.accent, job: !!o.a, big: o.a ? o.a.val : '', side: o.b ? o.b.label.toLowerCase() + ' ' + o.b.val : '',
+      tile: { label: o.label, accent: o.accent, job: !!o.a, big: o.a ? o.a.val : '', side: o.b ? (octo === 'done' || octo === 'cancel' ? 'at' : o.b.label.toLowerCase()) + ' ' + o.b.val : '', ap: o.b ? o.b.ap : '',
         bar: o.bar || '0%', note: o.a ? '' : octo === 'nohost' ? 'No data. Tap to check.' : 'Idle. Tap to pick a file.' },
-      label: v.label, accent: v.accent, clock: s === 'done' ? '23:58' : '22:33',
+      label: v.label, accent: v.accent, clock: s === 'done' ? '11:58 PM' : '10:33 PM',
       isJob: s !== 'home' && !!v.a, isPause: s === 'pause', isIdle: s === 'idle', isFiles: s === 'files',
       isConfirm: s === 'confirm', isNoHost: s === 'nohost',
       thumbOpacity: s === 'pause' || s === 'cancel' ? 0.45 : 1,
-      bigA: v.a || st('', ''), bigB: v.b || st('', ''), stats: v.stats || [], barW: v.bar || '0%', keys: v.keys.map((k) => ({ ...k, aria: k.aria || k.label })),
+      bigA: v.a || st('', ''), bigB: v.b || st('', ''), bigBSize: v.b && v.b.ap ? '52px' : '60px', stats: v.stats || [], barW: v.bar || '0%', keys: v.keys.map((k) => ({ ...k, aria: k.aria || k.label })),
       files: [
         { name: 'cable_clip_v3', meta: 'PLA, 3.2 m', time: '4:12', pick, ...box(10, 28) },
         { name: 'fan_duct_left', meta: 'PETG, 7.8 m', time: '6:40', pick, ...box(34, 18) },

@@ -49,7 +49,7 @@ static void later(Canvas &c, int x, const char *name) {
 void Hub::draw(Canvas &c) const {
   c.clear();
   if (!home) { octo.draw(c, clock); return; }
-  c.text(8, -3.5f, fmtClock(clock.minutes), mono66, col::white, -3);
+  c.time(8, -3.5f, fmtClock(clock.minutes), mono66, bold18, col::white, -3);
   c.text(8, 78.5f, clock.date, bold16, col::file);
   octo.drawTile(c);
   later(c, 8, "AdGuard");

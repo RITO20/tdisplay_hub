@@ -76,7 +76,10 @@ Write it once and pass the values in.
 ## Values
 
 - Time: under 1 min `45s`, under 1 h `13m`, else `1:24` (h:mm). Unknown: `--`.
-- Clock, ETA, ENDS, DONE AT, STOPPED: 24 h `HH:MM`.
+- Clock, ETA, ENDS, DONE AT, STOPPED: 12 h `9:05 PM`, no zero in front. AM / PM is small, on the same line as the digits. In headers and sentences it has the normal size.
+- ENDS, DONE AT, STOPPED use 26 px digits, so AM / PM fits. Durations keep 30 px.
+- Home tile: `at 11:57 PM` when complete or cancelled, because `done at 11:57 PM` is too wide.
+- Built-in screen: the header clock is left out if the title needs the space.
 - `100%` is wider than `67%`. Check it fits.
 - Long file name: one line, cut with `..`.
 - No thumbnail: draw a simple cube icon in the box.

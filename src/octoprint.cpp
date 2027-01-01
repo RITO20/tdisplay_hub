@@ -223,23 +223,24 @@ void OctoPrint::draw(Canvas &c, const WallClock &clock) const {
     if (textWidth(mono38, v.a, -1) <= 100) c.text(133, 51.5f, v.a, mono38, col::white, -1);
     else c.text(133, 57, v.a, mono30, col::white, -1);  // 10 h and more
     c.text(133, 104, v.lb, bold11, col::label);
-    c.text(133, 117.5f, v.b, mono30, v.accent, -1);
+    if (hasAmPm(v.b)) c.time(133, 120, v.b, mono26, bold11, v.accent, -1);
+    else c.text(133, 117.5f, v.b, mono30, v.accent, -1);
     c.textCut(8, 169, 224, st.job.file, med12, col::file);
     bar(c, 8, 188, 224, 16, 3, v.bar, v.accent);
     c.fill(8, 218, 224, 1, col::divider);
     float w[3], x = 8, gap = 224;
     for (int i = 0; i < v.n; i++) {
-      float a = textWidth(bold10, v.stat[i].label), b = textWidth(mono17, v.stat[i].val);
+      float a = textWidth(bold10, v.stat[i].label), b = timeWidth(mono17, bold10, v.stat[i].val);
       w[i] = a > b ? a : b;
       gap -= w[i];
     }
     for (int i = 0; i < v.n; i++) {
       c.text(x, 224.5f, v.stat[i].label, bold10, col::label);
-      c.text(x, 237.5f, v.stat[i].val, mono17, col::white);
+      c.time(x, 237.5f, v.stat[i].val, mono17, bold10, col::white);
       x += w[i] + gap / (v.n - 1);
     }
   } else if (s == OctoScreen::Idle) {
-    c.text(8, 29.5f, fmtClock(clock.minutes), mono74, col::white, -3);
+    c.time(8, 35, fmtClock(clock.minutes), mono66, bold18, col::white, -3);
     c.text(8, 123, clock.date, bold18, col::file);
     c.fill(8, 174, 224, 1, col::divider);
     thumb(c, 8, 184, 72, st.last.thumb72, ic_cube32, st.last.thumbWait);
@@ -317,9 +318,12 @@ void OctoPrint::drawTile(Canvas &c) const {
   if (v.la[0]) {
     c.text(17, 152.25f, v.a, mono30, col::white, -1);
     char t[40];
-    snprintf(t, sizeof t, "%s %s", v.lb, v.b.s);
+    OctoScreen s = screen();
+    bool ended = s == OctoScreen::Done || s == OctoScreen::Cancel;  // the title says which one
+    snprintf(t, sizeof t, "%s ", ended ? "AT" : v.lb);
     for (char *p = t; *p; p++) if (*p >= 'A' && *p <= 'Z') *p += 32;
-    c.textRight(223, 167.25f, t, mono16, v.accent);
+    float w = textWidth(mono16, t) + timeWidth(mono16, bold11, v.b);
+    c.time(c.text(223 - w, 167.25f, t, mono16, v.accent), 167.25f, v.b, mono16, bold11, v.accent);
     bar(c, 17, 202, 206, 12, 3, v.bar, v.accent);
   } else {
     c.text(17, 175.5f, lost ? "No data. Tap to check." : st.state == OctoState::Offline ? "Printer is off." : "Idle. Tap to pick a file.", med14, col::file);
@@ -330,9 +334,10 @@ void OctoPrint::drawGlance(Canvas &c, const WallClock &clock) const {
   View v = view();
   c.fill(0, 0, 135, 22, v.accent);
   c.text(7, 3.25f, v.title, bold11, col::black);
-  c.textRight(128, 3.25f, fmtClock(clock.minutes), mono11, col::black);
+  Str now = fmtClock(clock.minutes);
+  if (textWidth(bold11, v.title) + textWidth(mono11, now) <= 117) c.textRight(128, 3.25f, now, mono11, col::black);
   if (!v.la[0]) {  // nothing to show: clock only
-    c.text(7, 60, fmtClock(clock.minutes), mono38, col::white, -1);
+    c.time(7, 66, now, mono32, bold11, col::white, -1);
     c.text(7, 115, clock.date, bold16, col::file);
     return;
   }
@@ -341,9 +346,9 @@ void OctoPrint::drawGlance(Canvas &c, const WallClock &clock) const {
   else c.text(7, 38, p, mono38, col::white, -1);  // 100%
   bar(c, 7, 113, 121, 16, 3, v.bar, v.accent);
   c.text(7, 139.5f, v.lb, bold11, col::label);
-  c.text(7, 150.5f, v.b, mono32, v.accent, -1);
+  c.time(7, 150.5f, v.b, mono32, bold11, v.accent, -1);
   c.fill(7, 202, 121, 1, col::divider);
   const char *l = v.stat[0].label;
   c.text(7, 215, l, bold11, col::label);
-  c.textRight(128, 206.5f, v.stat[0].val, mono19, col::white);
+  c.time(128 - timeWidth(mono19, bold11, v.stat[0].val), 206.5f, v.stat[0].val, mono19, bold11, col::white);
 }

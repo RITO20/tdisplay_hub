@@ -1,6 +1,7 @@
 // Runs the real UI code on a PC: checks the button flow and writes pictures.
 // Run: test/host/run.sh [output folder]
 #include <stdlib.h>
+#include <string.h>
 #include <string>
 #include "../../src/fake_octo.h"
 #include "../../src/hub.h"
@@ -50,7 +51,9 @@ int main(int argc, char **argv) {
   if (argc > 1) out = argv[1];
   CHECK(std::string(fmtTime(45)) == "45s"); CHECK(std::string(fmtTime(780)) == "13m");
   CHECK(std::string(fmtTime(5040)) == "1:24"); CHECK(std::string(fmtTime(-1)) == "--");
-  CHECK(std::string(fmtClock(5)) == "00:05");
+  CHECK(std::string(fmtClock(5)) == "12:05 AM"); CHECK(std::string(fmtClock(719)) == "11:59 AM");
+  CHECK(std::string(fmtClock(720)) == "12:00 PM"); CHECK(std::string(fmtClock(1265)) == "9:05 PM");
+  CHECK(std::string(fmtClock(1445)) == "12:05 AM"); CHECK(std::string(fmtClock(-1)) == "--:--");
   {
     Rig r;
     CHECK(r.hub.home); shot(r, "home");
@@ -84,6 +87,18 @@ int main(int argc, char **argv) {
   {
     Rig r; r.tap(120, 170); r.fake.st.elapsedSec = 10080; r.fake.st.leftSec = 5040; r.fake.st.pct = 67; r.fake.st.heard++;
     r.octo.onStatus(r.fake.st, r.t, r.hub.clock); shot(r, "print");
+    {                                                          // widest values must fit
+      OctoStatus w = r.fake.st; w.endMin = 1438; w.elapsedSec = 45240; w.leftSec = 45240; strcpy(w.job.filament, "123.4 m");
+      OctoPrint o{r.fake}; WallClock k = r.hub.clock; k.minutes = 1438; Hub h{o}; h.clock = k;
+      const struct { OctoState s; const char *n; } all[] = {{OctoState::Printing, "print"}, {OctoState::Loaded, "loaded"}, {OctoState::Done, "done"}, {OctoState::Cancelled, "cancel"}};
+      for (auto &a : all) {
+        w.state = a.s; w.job.estSec = 45240; w.heard++; o.onStatus(w, r.t, k);
+        std::string n = std::string("wide_") + a.n;
+        h.home = false; save(n.c_str(), 240, 320, [&](Canvas &c) { h.draw(c); });
+        h.home = true; save((n + "_home").c_str(), 240, 320, [&](Canvas &c) { h.draw(c); });
+        save((n + "_glance").c_str(), 135, 240, [&](Canvas &c) { h.drawGlance(c); });
+      }
+    }
     r.tap(R, B); r.run(90000); CHECK(r.at() == OctoScreen::Done); shot(r, "done");  // finished while asking
     save("glance_done", 135, 240, [&](Canvas &c) { r.hub.drawGlance(c); });
     r.tap(20, 10); shot(r, "home_done"); r.tap(120, 170); 
