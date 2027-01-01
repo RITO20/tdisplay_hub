@@ -3,11 +3,13 @@
 // Button 0: turn picture 180 degrees.
 #include <Arduino.h>
 #include <Preferences.h>
+#include <new>
 #include "displays.h"
 #include "hub.h"
 #ifdef HUB_DEMO
 #include "fake_octo.h"
 #else
+#include <LittleFS.h>
 #include "esp_env.h"
 #endif
 
@@ -68,6 +70,13 @@ static bool pressed(int pin, bool &was) {  // once per press
   return hit;
 }
 
+#ifndef HUB_DEMO
+static void lowMemory(const char *task) {
+  Serial.printf("[mem] low memory in %s, trying again\n", task);
+  delay(500);
+}
+#endif
+
 void setup() {
   Serial.begin(115200);
   pinMode(BTN_CLEAR, INPUT_PULLUP);
@@ -82,10 +91,12 @@ void setup() {
   ext.fillScreen(TFT_BLACK);
   loadCalibration();
 #ifndef HUB_DEMO
-  printer.begin();  // big memory blocks first, then Wi-Fi
+  if (!LittleFS.begin(true)) Serial.println("no flash storage");  // first start formats it
+  printer.begin("/littlefs");  // big memory blocks first, then Wi-Fi
   espEnv.begin();
-  xTaskCreatePinnedToCore([](void *) { for (;;) printer.control(); }, "control", 8192, nullptr, 2, nullptr, 0);
-  xTaskCreatePinnedToCore([](void *) { for (;;) printer.media(); }, "media", 10240, nullptr, 1, nullptr, 0);
+  // Out of memory must skip one round, not restart the board.
+  xTaskCreatePinnedToCore([](void *) { for (;;) try { printer.control(); } catch (const std::bad_alloc &) { lowMemory("control"); } }, "control", 8192, nullptr, 2, nullptr, 0);
+  xTaskCreatePinnedToCore([](void *) { for (;;) try { printer.media(); } catch (const std::bad_alloc &) { lowMemory("media"); } }, "media", 10240, nullptr, 1, nullptr, 0);
 #endif
   Serial.printf("hub ready, free heap %u\n", (unsigned)ESP.getFreeHeap());
 }

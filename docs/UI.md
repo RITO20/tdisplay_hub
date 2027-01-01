@@ -99,7 +99,7 @@ Behavior added:
 - Taps are ignored for 400 ms after a screen change.
 - Previous and next wrap around.
 - `nohost` with header NO PRINTER: OctoPrint answers, but the printer is off. Retry connects the printer.
-- `files` shows `Loading files..` until the list is there.
+- `files` shows the saved list at once, a new one loads in the background. `Loading files..` only if none is saved yet.
 - Picture boxes show `Loading` (`...` in file rows) until the picture is there. Cube icon = no picture.
 - Last job without a known time: only `Done` or `Stopped`.
 - Dismiss and Back show `idle` on the display only. The printer state is not changed.

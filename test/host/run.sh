@@ -14,7 +14,7 @@ ui="src/canvas.cpp src/assets.cpp src/octoprint.cpp src/hub.cpp"
 (
   for f in lgfx_pngle lgfx_miniz; do gcc -O1 -w -c -o "$dir/$f.o" "$lgfx/lgfx/utility/$f.c"; done
   g++ -std=c++11 $opt -isystem "$lgfx" -o "$dir/client" test/host/test_client.cpp $ui \
-    src/octo_client.cpp src/octo_tracker.cpp src/json_scan.cpp src/thumb.cpp "$dir"/*.o -pthread && "$dir/client"
+    src/octo_client.cpp src/octo_tracker.cpp src/json_scan.cpp src/file_store.cpp src/thumb.cpp "$dir"/*.o -pthread && "$dir/client" "$dir"
 ) & b=$!
 bad=0
 wait $a || bad=1

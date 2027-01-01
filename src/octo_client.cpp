@@ -15,11 +15,26 @@ static std::string enc(const std::string &s) {  // URL path, keeps "/"
 
 static std::string baseName(const std::string &p) { return p.substr(p.rfind('/') + 1); }
 
-void OctoClient::begin() {
+void OctoClient::begin(const std::string &dir) {
   if (!thumbInit()) env.log("no memory for the picture decoder");
   pic114.resize(114 * 114);
   pic72.resize(72 * 72);
   for (auto &p : pic40) p.resize(40 * 40);
+  picNew.resize(40 * 40);
+  if (!store.begin(dir)) return;
+  // Show the saved list at once. media() still loads the new one.
+  Lock l(m);
+  showPage(0);
+  if (!store.last.path.empty()) { setLast(store.last); lastSaved = true; }
+}
+
+void OctoClient::setLast(const FileInfo &f) {
+  lastInfo = f;
+  lastPath = f.path;
+  fillJob(pub.last, f);
+  pub.lastOk = f.lastOk;
+  pub.lastSec = f.lastSec;
+  lastPicFor.clear();
 }
 
 // ---- UI side ----
@@ -35,7 +50,7 @@ void OctoClient::send(uint16_t id, OctoCmd c, int arg) {
   }
   cmd = Cmd();
   cmd.id = id; cmd.cmd = c; cmd.arg = arg; cmd.at = env.ms();
-  if (c == OctoCmd::Select) cmd.path = rowPath[arg & 3];  // the row that is on the screen
+  if (c == OctoCmd::Select) cmd.path = row[arg & 3].path;  // the row that is on the screen
   else if (c == OctoCmd::Reprint) cmd.path = lastPath;
   else cmd.path = jobPath;
   hasCmd = true;
@@ -103,7 +118,7 @@ void OctoClient::publishJob() {
     jobPath = track.path;
     jobInfo = FileInfo();
     jobInfo.path = jobPath;
-    for (auto &f : list) if (jobPath == f.path.get()) jobInfo = f.info();
+    for (auto &f : row) if (jobPath == f.path) jobInfo = f;
     fillJob(pub.job, jobInfo);
   }
   pub.heard++;
@@ -126,6 +141,7 @@ void OctoClient::publishJob() {
     pub.lastOk = track.state == OctoState::Done;
     pub.lastSec = track.elapsedSec;
     lastPicFor.clear();
+    lastSaved = false;
   }
   fresh = true;
 }
@@ -201,18 +217,15 @@ void OctoClient::run(const Cmd &c) {
 // ---- media task ----
 
 void OctoClient::showPage(int p) {
-  int pages = (list.size() + 3) / 4;
+  int pages = (store.size() + 3) / 4;
   if (p >= pages) p = pages - 1;
   if (p < 0) p = 0;
   pub.pages = pages;
   pub.page = p;
   pub.rows = 0;
   for (int i = 0; i < 4; i++) {
-    size_t n = p * 4 + i;
-    rowPath[i].clear();
-    if (n >= list.size()) continue;
-    fillJob(pub.files[i], list[n].info());
-    rowPath[i] = list[n].path.get();
+    if (!store.get(p * 4 + i, row[i])) continue;
+    fillJob(pub.files[i], row[i]);
     pub.rows++;
   }
   rowsVersion++;
@@ -249,32 +262,27 @@ bool OctoClient::picture(const FileInfo &f, uint16_t *buf, int n) {
 }
 
 bool OctoClient::loadList() {
-  FileScan s;
+  int found = 0;
+  FileScan s([&](const FileInfo &f) { store.add(f); found++; });
+  listTry = env.ms();
+  if (!store.start()) { env.log("can not write the file list"); return false; }
   uint32_t t0 = env.ms();
   int code = env.http("GET", "/api/files?recursive=true", nullptr, 30000,
                       [&](const uint8_t *p, size_t n) { s.feed((const char *)p, n); return true; });
   char t[64];
-  snprintf(t, sizeof t, "file list: %d, %d files, %d ms", code, (int)s.files.size(), (int)(env.ms() - t0));
+  snprintf(t, sizeof t, "file list: %d, %d files, %d ms", code, found, (int)(env.ms() - t0));
   env.log(t);
   listTry = env.ms();
   if (code != 200) return false;
-  s.finish();
+  if (!store.finish(s.last)) { env.log("can not write the file list"); return false; }
   Lock l(m);
-  // Same list as before: keep the page and its pictures.
-  bool same = listed && list.size() == s.files.size();
-  for (size_t i = 0; same && i < list.size(); i++)
-    same = !strcmp(list[i].path.get(), s.files[i].path.get()) && list[i].date == s.files[i].date &&
-           list[i].thumb == s.files[i].thumb && list[i].estSec == s.files[i].estSec;
-  list.swap(s.files);
+  bool changed = store.commit();  // same list as before: keep the page and its pictures
   listed = true;
   listAt = env.ms();
-  if (!same) showPage(pub.page);
-  if (lastPath.empty() && !s.last.path.empty()) {
-    lastInfo = s.last;
-    lastPath = lastInfo.path;
-    fillJob(pub.last, lastInfo);
-    pub.lastOk = lastInfo.lastOk;
-    pub.lastSec = lastInfo.lastSec;
+  if (changed) showPage(pub.page);
+  if ((lastPath.empty() || lastSaved) && !s.last.path.empty()) {
+    if (s.last.path != lastPath || s.last.lastDate != lastInfo.lastDate) setLast(s.last);
+    lastSaved = false;
   }
   fresh = true;
   return true;
@@ -283,10 +291,10 @@ bool OctoClient::loadList() {
 void OctoClient::loadJobInfo(const std::string &path) {
   FileInfo f;
   f.path = path;
-  FileScan s(true);
+  FileScan s([&](const FileInfo &x) { f = x; }, true);
   int code = env.http("GET", "/api/files/local/" + enc(path), nullptr, 5000,
                       [&](const uint8_t *p, size_t n) { s.feed((const char *)p, n); return true; });
-  if (code == 200 && !s.files.empty()) f = s.files[0].info();
+  if (code != 200) { f = FileInfo(); f.path = path; }
   bool pic = picture(f, pic114.data(), 114);
   Lock l(m);
   infoFor = path;
@@ -324,7 +332,7 @@ void OctoClient::media() {
     haveList = listed;
     version = rowsVersion;
     complete = jobInfo.estSec >= 0;
-    for (int i = 0; i < pub.rows; i++) rows[i] = list[pub.page * 4 + i].info();
+    for (int i = 0; i < pub.rows; i++) rows[i] = row[i];
   }
   uint32_t now = env.ms();
   if (!seen) { env.sleep(50); return; }
@@ -354,11 +362,11 @@ void OctoClient::media() {
   if (!act && version != rowsDone) {
     for (int i = 0; i < 4; i++) {
       if (rows[i].path.empty()) continue;
-      std::vector<uint16_t> tmp(40 * 40);
-      bool ok = picture(rows[i], tmp.data(), 40);
+      bool ok = store.getPic(rows[i], picNew.data());  // one of the last 5 pages
+      if (!ok && (ok = picture(rows[i], picNew.data(), 40))) store.putPic(rows[i], picNew.data());
       Lock l(m);
       if (version != rowsVersion) return;  // page changed, start again
-      if (ok) { memcpy(pic40[i].data(), tmp.data(), tmp.size() * 2); pub.files[i].thumb40 = pic40[i].data(); }
+      if (ok) { memcpy(pic40[i].data(), picNew.data(), picNew.size() * 2); pub.files[i].thumb40 = pic40[i].data(); }
       pub.files[i].thumbWait = false;
       fresh = true;
     }

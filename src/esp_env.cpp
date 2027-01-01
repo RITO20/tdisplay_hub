@@ -3,8 +3,10 @@
 #include <HTTPClient.h>
 #include <WiFi.h>
 #include <memory>
+#include <new>
 #include <time.h>
 #include <Preferences.h>
+#include <esp_heap_caps.h>
 #include <esp_netif.h>
 #include <esp_netif_net_stack.h>
 #include <lwip/etharp.h>
@@ -132,9 +134,10 @@ void EspEnv::begin() {
 uint32_t EspEnv::ms() { return millis(); }
 void EspEnv::sleep(uint32_t t) { delay(t); }
 void EspEnv::log(const char *s) {
+  // Not ESP.getFreeHeap(): it also counts about 42 KB that normal code can not use.
   Serial.printf("[octo] %s (wifi %s, free %u, low %u, block %u)\n", s, WiFi.isConnected() ? "ok" : "down",
-                (unsigned)ESP.getFreeHeap(), (unsigned)ESP.getMinFreeHeap(),
-                (unsigned)ESP.getMaxAllocHeap());
+                (unsigned)heap_caps_get_free_size(MALLOC_CAP_8BIT), (unsigned)heap_caps_get_minimum_free_size(MALLOC_CAP_8BIT),
+                (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_8BIT));
 }
 void EspEnv::reconnect() { if (!WiFi.isConnected()) WiFi.reconnect(); }
 
@@ -152,6 +155,8 @@ WallClock EspEnv::clock() {
 }
 int EspEnv::minutes() { return clock().minutes; }
 
+static const int BUF = 1024;
+
 int EspEnv::http(const char *method, const std::string &path, const char *json, uint32_t timeoutMs, Sink sink) {
   if (!WiFi.isConnected()) { delay(200); return -100; }
   IPAddress pi;
@@ -167,14 +172,15 @@ int EspEnv::http(const char *method, const std::string &path, const char *json, 
   if (json) h.addHeader("Content-Type", "application/json");
   uint32_t t0 = millis();
   int code = h.sendRequest(method, (uint8_t *)json, json ? strlen(json) : 0);
+  std::unique_ptr<uint8_t[]> buf(code == 200 ? new (std::nothrow) uint8_t[BUF] : nullptr);
+  if (code == 200 && !buf) code = -104;  // no memory right now, the next poll tries again
   if (code == 200) {
     int left = h.getSize();  // -1 = unknown, read until closed
-    std::unique_ptr<uint8_t[]> buf(new uint8_t[2048]);
     uint32_t last = millis();
     while (left != 0) {
       int n = net.available();
       if (n > 0) {
-        n = net.read(buf.get(), n > 2048 ? 2048 : n);
+        n = net.read(buf.get(), n > BUF ? BUF : n);
         if (n <= 0) break;
         if (!sink(buf.get(), n)) { code = -102; break; }
         if (left > 0) left -= n;

@@ -4,7 +4,7 @@
 #pragma once
 #include <functional>
 #include <mutex>
-#include "json_scan.h"
+#include "file_store.h"
 #include "octo_tracker.h"
 #include "octoprint.h"
 
@@ -25,7 +25,8 @@ class OctoClient : public OctoLink {
   explicit OctoClient(Env &e) : env(e) {}
   // Takes the big memory blocks. Call in setup(), before Wi-Fi starts. Not
   // earlier: before setup() the ESP32 has only part of its memory.
-  void begin();
+  // dir = folder in flash for the file list.
+  void begin(const std::string &dir);
   // UI side
   void send(uint16_t id, OctoCmd cmd, int arg) override;
   bool poll(OctoStatus &out);                                 // true when there is something new
@@ -44,6 +45,7 @@ class OctoClient : public OctoLink {
   int post(const std::string &path, const char *json);
   void ack(uint16_t id);
   void fillJob(OctoJob &j, const FileInfo &f) const;
+  void setLast(const FileInfo &f);                           // caller holds the lock
   void showPage(int page);                                    // caller holds the lock
   bool picture(const FileInfo &f, uint16_t *buf, int n);
   bool loadList();
@@ -60,12 +62,14 @@ class OctoClient : public OctoLink {
   uint32_t polledAt = 0;
   bool polled = false;
 
-  std::vector<FileRec> list;                                 // newest first
+  FileStore store;                                           // list in flash
+  FileInfo row[4];                                           // files of the shown page
   FileInfo jobInfo, lastInfo;
-  std::string jobPath, rowPath[4], lastPath;
+  std::string jobPath, lastPath;
+  bool lastSaved = false;                                    // last job is from before the restart
   bool known = false, active = true, listed = false, wantList = false;
   uint32_t listAt = 0, listTry = 0, infoAt = 0;
   int rowsVersion = 0, rowsDone = -1;
   std::string infoFor, lastPicFor;
-  std::vector<uint16_t> pic114, pic72, pic40[4];
+  std::vector<uint16_t> pic114, pic72, pic40[4], picNew;
 };

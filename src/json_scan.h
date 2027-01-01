@@ -3,7 +3,7 @@
 #pragma once
 #include <stddef.h>
 #include <stdint.h>
-#include <memory>
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -56,30 +56,19 @@ struct FileInfo {
   bool lastOk = false;
 };
 
-// Small version for the list: hundreds of these stay in memory.
-struct FileRec {
-  std::unique_ptr<char[]> path;
-  uint32_t date;
-  int32_t estSec, filamentMm;
-  bool thumb;
-  explicit FileRec(const FileInfo &f);
-  FileInfo info() const;
-};
-
-// Keeps the newest files of the list, sorted newest first after finish().
+// Hands over every print file it finds, keeps none of them.
 class FileScan : public JsonScan {
  public:
-  static const size_t KEEP = 300;
-  explicit FileScan(bool single = false) : one(single) { files.reserve(single ? 1 : KEEP); }
-  std::vector<FileRec> files;
-  FileInfo last;                                   // most recently printed (or the single file)
-  void finish();
+  typedef std::function<void(const FileInfo &)> Found;
+  explicit FileScan(Found f, bool single = false) : found(f), one(single) {}
+  FileInfo last;                                   // most recently printed
  protected:
   void value(const char *v, bool isString) override;
   void objStart() override;
   void objEnd() override;
  private:
   bool in(const char *a, const char *b = nullptr, const char *c = nullptr) const;
+  Found found;
   bool one, machine = false, local = false;
   int scope = -1;
   FileInfo f;

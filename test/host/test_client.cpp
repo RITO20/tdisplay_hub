@@ -4,9 +4,15 @@
 #include <string>
 #include "../../src/hub.h"
 #include "../../src/octo_client.h"
+#include <stdlib.h>
+#include <string.h>
+#include <unistd.h>
 
 static int fails = 0, checks = 0;
 #define CHECK(x) do { checks++; if (!(x)) { fails++; printf("FAIL client line %d: %s\n", __LINE__, #x); } } while (0)
+
+static std::string base;  // plays the flash of the display
+static std::string newDir() { std::string t = base + "/fsXXXXXX"; if (!mkdtemp(&t[0])) abort(); return t; }
 
 struct Mock : Env {
   uint32_t t = 1000;
@@ -74,11 +80,43 @@ struct Rig {
   void tap(int x, int y, int wait = 3000) { press(x, y); run(wait); }
   OctoScreen at() { return octo.screen(); }
   bool posted(const char *s) { bool r = net.posts == s; if (!r) printf("posts were:\n%s", net.posts.c_str()); net.posts.clear(); return r; }
-  Rig() { link.begin(); run(3000); press(120, 170); run(3000); }
+  explicit Rig(const std::string &dir = newDir(), bool up = true) { net.up = up; link.begin(dir); run(3000); press(120, 170); run(3000); }
 };
 static const int L = 60, R = 180, B = 290;
 
-int main() {
+static FileInfo info(int i) { FileInfo f; f.path = "dir/part_" + std::to_string(i) + "_PLA.gcode"; f.date = 1000 + i; f.estSec = i; f.thumb = i & 1; return f; }
+
+static void storeTests() {
+  std::string dir = newDir();
+  FileInfo f, last = info(7);
+  last.lastDate = 5; last.lastSec = 70; last.lastOk = true;
+  {
+    FileStore s; CHECK(!s.begin(dir) && s.size() == 0 && !s.get(0, f));
+    CHECK(s.start());
+    for (int i = 0; i < 400; i++) s.add(info(i * 7 % 400));           // mixed order, more than KEEP
+    CHECK(s.finish(last) && s.size() == 0 && s.commit() && s.size() == 300);
+    CHECK(s.get(0, f) && f.path == info(399).path && f.estSec == 399 && f.thumb);
+    CHECK(s.get(299, f) && f.path == info(100).path && !s.get(300, f));
+    CHECK(s.start()); for (int i = 0; i < 400; i++) s.add(info(i));
+    CHECK(s.finish(last) && !s.commit());                             // same files: nothing changed
+    CHECK(s.start()); s.add(info(1));                                 // download breaks off here
+    CHECK(s.get(0, f) && f.path == info(399).path);
+  }
+  FileStore s; CHECK(s.begin(dir) && s.size() == 300 && s.get(5, f) && f.path == info(394).path);  // after a restart
+  CHECK(s.last.path == last.path && s.last.lastSec == 70 && s.last.lastOk);
+  std::vector<uint16_t> a(1600), b(1600);
+  for (int i = 0; i < 20; i++) { a[0] = i; s.putPic(info(i), a.data()); }
+  CHECK(s.getPic(info(0), b.data()) && b[0] == 0);                    // used again, so 1 is the oldest now
+  a[0] = 20; s.putPic(info(20), a.data());
+  CHECK(s.getPic(info(0), b.data()) && !s.getPic(info(1), b.data()) && s.getPic(info(20), b.data()) && b[0] == 20);
+  FileStore r; CHECK(r.begin(dir) && r.getPic(info(20), b.data()) && b[0] == 20);
+  CHECK(!truncate((dir + "/list").c_str(), 5000));                    // damaged file: no list, no crash
+  FileStore d; CHECK(!d.begin(dir) && d.size() == 0);
+}
+
+int main(int argc, char **argv) {
+  base = argc > 1 ? argv[1] : "/tmp";
+  storeTests();
   CHECK(materialOf("a_PLA_0.2.gcode") == "PLA"); CHECK(materialOf("spare_plate.gcode") == "--"); CHECK(materialOf("x-petg2.gcode") == "PETG");
   {
     Rig r;
@@ -133,6 +171,18 @@ int main() {
   {
     Rig r; r.net.state = "Cancelling"; r.run(3000); CHECK(r.at() == OctoScreen::Cancel);  // stopped from the web page
     r.net.state = "Operational"; r.net.pct = 100; r.run(3000); CHECK(r.at() == OctoScreen::Cancel);
+  }
+  {
+    std::string dir = newDir();
+    { Rig r(dir); r.net.state = "Operational"; r.net.file = ""; r.run(12000); CHECK(r.st.rows == 4); }
+    Rig r(dir, false);                                                // restart, OctoPrint not there yet
+    CHECK(r.at() == OctoScreen::NoHost);
+    r.net.state = "Operational"; r.net.file = ""; r.net.up = true; r.net.t += 3000; r.link.control(); r.ui();
+    CHECK(r.net.listCalls == 0 && r.at() == OctoScreen::Idle && r.st.rows == 4);  // saved list, at the first answer
+    CHECK(std::string(r.st.files[0].file) == "new file_PLA.gcode" && r.st.last.file[0]);
+    r.run(12000);
+    CHECK(r.net.listCalls == 1 && r.st.rows == 4);                    // still gets the new list
+    CHECK(r.net.thumbs.find("/new%20file_PLA.png") == r.net.thumbs.rfind("/new%20file_PLA.png"));  // list picture came from flash
   }
   printf("client: %d checks, %d failed\n", checks, fails);
   return fails != 0;

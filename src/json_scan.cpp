@@ -1,5 +1,4 @@
 #include "json_scan.h"
-#include <algorithm>
 #include <stdlib.h>
 #include <string.h>
 
@@ -85,21 +84,6 @@ void JobScan::value(const char *v, bool) {
 
 // ---- /api/files ----
 
-FileRec::FileRec(const FileInfo &f)
-    : path(new char[f.path.size() + 1]), date(f.date), estSec(f.estSec), filamentMm(f.filamentMm), thumb(f.thumb) {
-  strcpy(path.get(), f.path.c_str());
-}
-
-FileInfo FileRec::info() const {
-  FileInfo f;
-  f.path = path.get();
-  f.date = date;
-  f.estSec = estSec;
-  f.filamentMm = filamentMm;
-  f.thumb = thumb;
-  return f;
-}
-
 bool FileScan::in(const char *a, const char *b, const char *c) const {
   int n = c ? 3 : b ? 2 : 1;
   return depth == scope + n && key(scope, a) && (!b || key(scope + 1, b)) && (!c || key(scope + 2, c));
@@ -120,10 +104,7 @@ void FileScan::objEnd() {
   scope = -1;
   if (!machine || !local || f.path.empty()) return;
   if (f.lastDate > last.lastDate) last = f;
-  if (files.size() < KEEP) { files.push_back(FileRec(f)); return; }
-  auto old = std::min_element(files.begin(), files.end(),
-                              [](const FileRec &a, const FileRec &b) { return a.date < b.date; });
-  if (old->date < f.date) *old = FileRec(f);
+  found(f);
 }
 
 void FileScan::value(const char *v, bool isString) {
@@ -139,8 +120,4 @@ void FileScan::value(const char *v, bool isString) {
   else if (in("prints", "last", "date")) f.lastDate = atof(v);
   else if (in("prints", "last", "printTime")) f.lastSec = atof(v);
   else if (in("prints", "last", "success")) f.lastOk = !strcmp(v, "true");
-}
-
-void FileScan::finish() {
-  std::sort(files.begin(), files.end(), [](const FileRec &a, const FileRec &b) { return a.date > b.date; });
 }
